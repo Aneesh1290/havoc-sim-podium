@@ -1139,12 +1139,12 @@
         <div class="step-indicator">
             <div class="step-item active" id="stepIndicator1">
                 <div class="step-circle">1</div>
-                <span>Select Slots</span>
+                <span>Pilot Details & Admit Card</span>
             </div>
             <div class="step-line"></div>
             <div class="step-item" id="stepIndicator2">
                 <div class="step-circle">2</div>
-                <span>Pilot Details & Admit Card</span>
+                <span>Select Slots</span>
             </div>
             <div class="step-line"></div>
             <div class="step-item" id="stepIndicator3">
@@ -1156,77 +1156,14 @@
         <!-- Notification Banner -->
         <div id="pilotAlertBox" class="pilot-alert"></div>
 
-        <!-- Month Selection View (Exact match to /book "CHOOSE YOUR MONTH") -->
-        <section id="pilotMonthView" class="pilot-month-view">
-            <h2 class="pilot-month-title">CHOOSE YOUR <span class="accent-text">MONTH</span></h2>
-            <div class="month-selector" id="dynamicPilotMonthCards">
-                <!-- Dynamically injected: NOVEMBER 2026, DECEMBER 2026 -->
-            </div>
-        </section>
-
-        <!-- STEP 1: Two Admin-Selected Simulators with Slots -->
-        <div id="step1Container" style="display: none;">
-            <div style="margin-bottom: 1.5rem;">
-                <button type="button" onclick="showMonthPickerView()" style="background: none; border: none; color: var(--accent-red); font-size: 0.95rem; font-weight: 700; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 6px;">
-                    ← Change Month (<span id="activeMonthHeaderDisplay">November 2026</span>)
-                </button>
-            </div>
-
-            <div
-                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
-                <div>
-                    <h2 style="font-size: 1.45rem; margin: 0; font-weight: 800; color: var(--navy);">Select Simulator
-                        Sessions</h2>
-                    <p style="margin: 4px 0 0; font-size: 0.88rem; color: var(--text-muted);">Choose your flight date and reserve your complimentary sessions.</p>
-                </div>
-                <span
-                    style="font-size: 0.85rem; color: var(--accent-red); font-weight: 700; background: rgba(225, 29, 36, 0.08); padding: 6px 14px; border-radius: 20px; border: 1px solid rgba(225, 29, 36, 0.2);"
-                    id="simPromotionRuleText">
-                    Max 12 Sessions in Total (Up to 6 sessions per simulator across single or multiple orders)
-                </span>
-            </div>
-
-            <!-- Month Selection Tabs -->
-            <div class="pilot-month-bar" id="pilotMonthBar">
-                <span class="pilot-month-label">Filter Month:</span>
-                <div class="pilot-month-chips" id="pilotMonthChips">
-                    <!-- Populated dynamically: November 2026, December 2026 -->
-                </div>
-            </div>
-
-            <div class="sim-grid" id="simulatorsContainer">
-                <!-- Dynamically populated with exactly the 2 admin-selected simulators -->
-                <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--text-muted);">
-                    Loading eligible simulators and live availability...
-                </div>
-            </div>
-
-            <!-- Selected Slots Bar -->
-            <div class="selected-slots-bar">
-                <div>
-                    <div
-                        style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); font-weight: 700;">
-                        Selected Sessions</div>
-                    <div id="selectedSlotsCountText"
-                        style="font-size: 1.15rem; font-weight: 800; color: var(--navy); margin-top: 2px;">
-                        0 slots selected (0 mins)
-                    </div>
-                </div>
-                <button type="button" id="proceedToDetailsBtn" class="pilot-btn-primary"
-                    style="width: auto; padding: 0.85rem 2.2rem;" disabled>
-                    Next: Enter Details & Verify →
-                </button>
-            </div>
-        </div>
-
-        <!-- STEP 2: Pilot Details & Admit Card Upload -->
-        <div id="step2Container" style="display: none;">
+        <!-- STEP 1: Pilot Details & Admit Card Verification (FIRST) -->
+        <div id="step1Container">
             <div class="details-card">
                 <div class="details-card-title">
-                    <span>🪪</span> Pilot Verification & Details
+                    <span>🪪</span> Step 1: Pilot Verification & Admit Card
                 </div>
                 <p class="details-card-sub">
-                    Please provide your contact information and upload your official Pilot Admit Card for instant verification.
+                    Please provide your contact information and upload your official Pilot Admit Card. We will verify your remaining complimentary sessions immediately before you pick your flight slots.
                 </p>
 
                 <!-- Personal Details Form (Strictly omit enrollment number) -->
@@ -1269,8 +1206,7 @@
                         onclick="document.getElementById('admitCardFileInput').click()">
                         <span class="upload-icon">📄</span>
                         <div class="upload-title">Click or drag & drop your Pilot Admit Card</div>
-                        <p class="upload-sub">Supports PDF, JPG, or PNG (Max 12MB). Format & Roll No / Identifier are
-                            verified automatically.</p>
+                        <p class="upload-sub">Supports PDF, JPG, or PNG (Max 12MB). Verified automatically to unlock your available slot quota.</p>
                         <input type="file" id="admitCardFileInput" accept=".pdf,image/jpeg,image/png,image/webp"
                             style="display: none;">
                     </div>
@@ -1290,16 +1226,81 @@
                     </div>
                 </div>
 
-                <!-- Navigation buttons -->
-                <div style="display: flex; gap: 1rem;">
-                    <button type="button" id="backToSlotsBtn" class="pilot-btn-primary"
-                        style="flex: 1; background: #f1f5f9; color: var(--navy); box-shadow: none; border: 1px solid var(--border-light);">
-                        ← Back to Slots
-                    </button>
-                    <button type="button" id="verifyAndProceedBtn" class="pilot-btn-primary" style="flex: 2;">
-                        Verify Admit Card & Proceed to Checkout →
+                <div style="display: flex; justify-content: flex-end;">
+                    <button type="button" id="verifyAndProceedBtn" class="pilot-btn-primary" style="width: 100%; padding: 1rem 2rem; font-size: 1.05rem;">
+                        Verify Admit Card & Check Available Slots →
                     </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Month Selection View (Exact match to /book "CHOOSE YOUR MONTH", shown in Step 2) -->
+        <section id="pilotMonthView" class="pilot-month-view" style="display: none;">
+            <!-- Verified Pilot Quota Banner -->
+            <div id="pilotQuotaHeaderCard" style="margin-bottom: 2rem; background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem 1.5rem; box-shadow: 0 4px 14px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <!-- Populated dynamically with quota details -->
+            </div>
+
+            <h2 class="pilot-month-title">CHOOSE YOUR <span class="accent-text">MONTH</span></h2>
+            <div class="month-selector" id="dynamicPilotMonthCards">
+                <!-- Dynamically injected: NOVEMBER 2026, DECEMBER 2026 -->
+            </div>
+        </section>
+
+        <!-- STEP 2: Simulator Slots Selection (SECOND) -->
+        <div id="step2Container" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; flex-wrap: wrap; gap: 0.75rem;">
+                <button type="button" onclick="showMonthPickerView()" style="background: none; border: none; color: var(--accent-red); font-size: 0.95rem; font-weight: 700; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 6px;">
+                    ← Change Month (<span id="activeMonthHeaderDisplay">November 2026</span>)
+                </button>
+                <button type="button" id="backToVerifyBtn" style="background: none; border: none; color: var(--text-muted); font-size: 0.9rem; font-weight: 600; cursor: pointer; text-decoration: underline;">
+                    ← Edit Pilot Details / Re-upload Admit Card
+                </button>
+            </div>
+
+            <!-- Verified Pilot Quota Banner -->
+            <div id="pilotQuotaStatusBanner" style="margin-bottom: 1.5rem; background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem 1.5rem; box-shadow: 0 4px 14px rgba(0,0,0,0.05);">
+                <!-- Populated dynamically with pilot name and exact session allowances -->
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <h2 style="font-size: 1.45rem; margin: 0; font-weight: 800; color: var(--navy);">Select Simulator Sessions</h2>
+                    <p style="margin: 4px 0 0; font-size: 0.88rem; color: var(--text-muted);">Choose your flight date and reserve your available sessions.</p>
+                </div>
+                <span style="font-size: 0.85rem; color: var(--accent-red); font-weight: 700; background: rgba(225, 29, 36, 0.08); padding: 6px 14px; border-radius: 20px; border: 1px solid rgba(225, 29, 36, 0.2);"
+                    id="simPromotionRuleText">
+                    Max 12 Sessions in Total (Up to 6 sessions per simulator across single or multiple orders)
+                </span>
+            </div>
+
+            <!-- Month Selection Tabs -->
+            <div class="pilot-month-bar" id="pilotMonthBar">
+                <span class="pilot-month-label">Filter Month:</span>
+                <div class="pilot-month-chips" id="pilotMonthChips">
+                    <!-- Populated dynamically: November 2026, December 2026 -->
+                </div>
+            </div>
+
+            <div class="sim-grid" id="simulatorsContainer">
+                <!-- Dynamically populated with exactly the 2 admin-selected simulators -->
+                <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--text-muted);">
+                    Loading eligible simulators and live availability...
+                </div>
+            </div>
+
+            <!-- Selected Slots Bar -->
+            <div class="selected-slots-bar">
+                <div>
+                    <div style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); font-weight: 700;">
+                        Selected Sessions</div>
+                    <div id="selectedSlotsCountText" style="font-size: 1.15rem; font-weight: 800; color: var(--navy); margin-top: 2px;">
+                        0 slots selected (0 mins)
+                    </div>
+                </div>
+                <button type="button" id="proceedToCheckoutBtn" class="pilot-btn-primary" style="width: auto; padding: 0.85rem 2.2rem;" disabled>
+                    Proceed to ₹0 Checkout →
+                </button>
             </div>
         </div>
 

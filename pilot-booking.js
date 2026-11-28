@@ -13,6 +13,10 @@ let currentStep = 1;
 let activeMonthFilter = ""; // e.g. "November 2026"
 let allAvailableMonths = []; // Array of { name, year, val, idx, label }
 
+// Verified Pilot State from Step 1
+let verifiedPilot = null; 
+// Structure: { verificationToken, docHash, rawIdentifier, candidate: { name, phone, email }, quota: { maxTotal, totalBooked, remainingTotal, maxPerSim, bookedPerSim, remainingPerSim } }
+
 // Country phone config matching standard rules
 const PILOT_PHONE_CONFIG = {
     '+91': { min: 10, max: 10, placeholder: '9876543210', pattern: /^[6-9]\d{9}$/, desc: '10 digits starting with 6-9' },
@@ -150,6 +154,9 @@ function renderPilotMonthCards() {
     const cardsContainer = document.getElementById("dynamicPilotMonthCards");
     if (!cardsContainer) return;
 
+    // Render Quota Header inside Month View if verified
+    renderMonthViewQuotaHeader();
+
     cardsContainer.innerHTML = allAvailableMonths.map((m) => {
         return `
             <div class="month-card-btn ${activeMonthFilter === m.label ? 'active' : ''}" onclick="pickMonthAndShowSlots('${m.label}')">
@@ -163,6 +170,37 @@ function renderPilotMonthCards() {
     }).join('');
 }
 
+function renderMonthViewQuotaHeader() {
+    const headerCard = document.getElementById("pilotQuotaHeaderCard");
+    if (!headerCard) return;
+
+    if (!verifiedPilot || !verifiedPilot.quota) {
+        headerCard.style.display = "none";
+        return;
+    }
+
+    const { candidate, quota } = verifiedPilot;
+    const simBadges = Object.entries(quota.remainingPerSim || {}).map(([sName, rem]) => {
+        return `<span style="background: rgba(225, 29, 36, 0.08); border: 1px solid rgba(225, 29, 36, 0.2); padding: 5px 12px; border-radius: 20px; font-weight: 700; color: var(--navy); font-size: 0.82rem;">${escapeHtml(sName)}: <strong>${rem} / 6 slots remaining</strong></span>`;
+    }).join(' ');
+
+    headerCard.style.display = "flex";
+    headerCard.innerHTML = `
+        <div>
+            <div style="font-size: 1.15rem; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 8px;">
+                <span>✈️</span> Welcome, ${escapeHtml(candidate.name || 'Aviator')}!
+                <span style="font-size: 0.8rem; background: #E0F2FE; color: #0284C7; padding: 2px 8px; border-radius: 12px; font-weight: 700;">Verified Admit Card</span>
+            </div>
+            <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
+                Total Quota: <strong>${quota.remainingTotal} of ${quota.maxTotal} sessions available</strong> (${quota.totalBooked} previously availed across all simulators)
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            ${simBadges}
+        </div>
+    `;
+}
+
 function pickMonthAndShowSlots(monthLabel) {
     activeMonthFilter = monthLabel;
     
@@ -172,23 +210,73 @@ function pickMonthAndShowSlots(monthLabel) {
 
     // Transition view
     const monthView = document.getElementById("pilotMonthView");
-    const step1Container = document.getElementById("step1Container");
+    const step2Container = document.getElementById("step2Container");
     if (monthView) monthView.style.display = "none";
-    if (step1Container) step1Container.style.display = "block";
+    if (step2Container) step2Container.style.display = "block";
 
     renderPilotMonthCards();
     renderMonthChips();
     renderSimulators();
+    renderQuotaBannerInSlotsStep();
 
-    window.scrollTo({ top: (step1Container.offsetTop - 80), behavior: 'smooth' });
+    window.scrollTo({ top: (step2Container.offsetTop - 80), behavior: 'smooth' });
 }
 
 function showMonthPickerView() {
     const monthView = document.getElementById("pilotMonthView");
-    const step1Container = document.getElementById("step1Container");
+    const step2Container = document.getElementById("step2Container");
     if (monthView) monthView.style.display = "block";
-    if (step1Container) step1Container.style.display = "none";
+    if (step2Container) step2Container.style.display = "none";
+    renderPilotMonthCards();
     window.scrollTo({ top: (monthView.offsetTop - 80), behavior: 'smooth' });
+}
+
+function renderQuotaBannerInSlotsStep() {
+    const banner = document.getElementById("pilotQuotaStatusBanner");
+    if (!banner) return;
+
+    if (!verifiedPilot || !verifiedPilot.quota) {
+        banner.style.display = "none";
+        return;
+    }
+
+    const { candidate, quota } = verifiedPilot;
+    const simBadges = Object.entries(quota.remainingPerSim || {}).map(([sName, rem]) => {
+        const booked = (quota.bookedPerSim && quota.bookedPerSim[sName]) || 0;
+        return `
+            <div style="background: #F8FAFC; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; flex: 1; min-width: 220px;">
+                <div style="font-weight: 700; color: var(--navy); font-size: 0.95rem;">${escapeHtml(sName)}</div>
+                <div style="font-size: 0.85rem; color: var(--accent-red); font-weight: 800; margin-top: 2px;">
+                    ${rem} of ${quota.maxPerSim} sessions remaining
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 1px;">
+                    ${booked > 0 ? `Already completed/booked ${booked} session${booked === 1 ? '' : 's'}` : '0 sessions booked so far'}
+                </div>
+            </div>
+        `;
+    }).join(' ');
+
+    banner.style.display = "block";
+    banner.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+            <div>
+                <div style="font-size: 1.2rem; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 8px;">
+                    <span>✈️</span> Pilot: ${escapeHtml(candidate.name)}
+                    <span style="font-size: 0.75rem; background: #DCFCE7; color: #166534; padding: 2px 10px; border-radius: 20px; font-weight: 700;">Admit Card Verified</span>
+                </div>
+                <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
+                    Your Available Quota: <strong style="color: var(--navy); font-size: 0.95rem;">${quota.remainingTotal} of ${quota.maxTotal} sessions</strong> across all simulators
+                </div>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); text-align: right;">
+                <div>Roll / Card ID: <strong style="color: var(--navy);">${escapeHtml(verifiedPilot.rawIdentifier || 'Verified')}</strong></div>
+                <div>Phone: <strong>${escapeHtml(candidate.phone)}</strong></div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            ${simBadges}
+        </div>
+    `;
 }
 
 // Render Month Filter Chips
@@ -469,6 +557,12 @@ function renderSimulators() {
 
         const simImg = sim.image_url || 'havoc_logo.png';
 
+        const maxMins = pilotConfig.max_minutes_per_sim || 180;
+        const remainingOnSim = (verifiedPilot && verifiedPilot.quota && verifiedPilot.quota.remainingPerSim && verifiedPilot.quota.remainingPerSim[sim.name] !== undefined)
+            ? verifiedPilot.quota.remainingPerSim[sim.name]
+            : (maxMins / 30);
+        const maxMinsAllowed = remainingOnSim * 30;
+
         return `
             <div class="sim-card" data-sim-name="${escapeHtml(sim.name)}">
                 <div class="sim-img-wrap">
@@ -478,7 +572,7 @@ function renderSimulators() {
                     <h3 class="sim-name">${escapeHtml(sim.name)}</h3>
                     <div class="sim-meta-info">
                         <span class="sim-meta-pill">✈️ Flight Simulator</span>
-                        <span>₹0 with Verified Admit Card</span>
+                        <span style="font-weight: 700; color: #166534;">${remainingOnSim > 0 ? `${remainingOnSim} slots (${maxMinsAllowed} mins) remaining` : 'Quota exhausted on this simulator'}</span>
                     </div>
 
                     <!-- Date Selection (Visual Calendar) -->
@@ -504,7 +598,7 @@ function renderSimulators() {
                     <!-- Simulator Duration Counter -->
                     <div class="sim-duration-badge">
                         <span>Selected on this Sim:</span>
-                        <strong id="sim-duration-${index}">0 / ${maxMins} mins</strong>
+                        <strong id="sim-duration-${index}">0 / ${maxMinsAllowed} mins</strong>
                     </div>
                 </div>
             </div>
@@ -649,8 +743,18 @@ function toggleSlotSelection(simName, slotTime, btnEl) {
     const dateSelect = card ? card.querySelector(".sim-date-select") : null;
     const selectedDate = dateSelect ? dateSelect.value : "Today";
 
-    const slotDuration = pilotConfig.session_duration_minutes || 30;
-    const maxMins = pilotConfig.max_minutes_per_sim || 180;
+    const slotDuration = (pilotConfig && pilotConfig.session_duration_minutes) || 30;
+    
+    // Remaining allowance for this simulator based on verified admit card
+    const remainingOnSim = (verifiedPilot && verifiedPilot.quota && verifiedPilot.quota.remainingPerSim && verifiedPilot.quota.remainingPerSim[simName] !== undefined)
+        ? verifiedPilot.quota.remainingPerSim[simName]
+        : 6;
+    const maxMinsAllowed = remainingOnSim * slotDuration;
+
+    // Remaining total allowance across both simulators
+    const remainingTotalSessions = (verifiedPilot && verifiedPilot.quota && verifiedPilot.quota.remainingTotal !== undefined)
+        ? verifiedPilot.quota.remainingTotal
+        : 12;
 
     // Check if already selected on this specific simulator
     const existingIndex = selectedSlots.findIndex(s =>
@@ -674,13 +778,16 @@ function toggleSlotSelection(simName, slotTime, btnEl) {
             return;
         }
 
-        // 2. Check per-simulator duration limit
-        const currentSimMinutes = selectedSlots
-            .filter(s => s.item_name === simName)
-            .length * slotDuration;
+        // 2. Check total session allowance across all simulators
+        if (selectedSlots.length + 1 > remainingTotalSessions) {
+            showAlert(`Total Quota Limit: You have ${remainingTotalSessions} session${remainingTotalSessions === 1 ? '' : 's'} remaining on your verified Admit Card across all simulators.`, 'error');
+            return;
+        }
 
-        if (currentSimMinutes + slotDuration > maxMins) {
-            showAlert(`Promotion limit reached: You can select up to ${maxMins} minutes (${(maxMins / 60).toFixed(1)} hours) on ${simName}.`, 'error');
+        // 3. Check per-simulator session/duration limit
+        const currentSimSlots = selectedSlots.filter(s => s.item_name === simName).length;
+        if (currentSimSlots + 1 > remainingOnSim) {
+            showAlert(`Simulator Limit Reached: You have ${remainingOnSim} session${remainingOnSim === 1 ? '' : 's'} (${maxMinsAllowed} minutes) remaining on ${simName}.`, 'error');
             return;
         }
 
@@ -697,31 +804,39 @@ function toggleSlotSelection(simName, slotTime, btnEl) {
 
 function updateSelectedSlotsUI() {
     const slotDuration = (pilotConfig && pilotConfig.session_duration_minutes) || 30;
-    const maxMins = (pilotConfig && pilotConfig.max_minutes_per_sim) || 180;
 
     // Update per-simulator counters
     eligibleSimulators.forEach((sim, idx) => {
         const count = selectedSlots.filter(s => s.item_name === sim.name).length;
         const totalMins = count * slotDuration;
+        const remainingOnSim = (verifiedPilot && verifiedPilot.quota && verifiedPilot.quota.remainingPerSim && verifiedPilot.quota.remainingPerSim[sim.name] !== undefined)
+            ? verifiedPilot.quota.remainingPerSim[sim.name]
+            : 6;
+        const maxMinsAllowed = remainingOnSim * slotDuration;
+
         const counterEl = document.getElementById(`sim-duration-${idx}`);
         if (counterEl) {
-            counterEl.textContent = `${totalMins} / ${maxMins} mins (${count} slot${count === 1 ? '' : 's'})`;
-            counterEl.style.color = totalMins > 0 ? "var(--gold)" : "inherit";
+            counterEl.textContent = `${totalMins} / ${maxMinsAllowed} mins (${count} / ${remainingOnSim} slots)`;
+            counterEl.style.color = count >= remainingOnSim ? "var(--accent-red)" : (totalMins > 0 ? "var(--gold)" : "inherit");
         }
     });
 
     // Update bottom summary bar
     const totalSelected = selectedSlots.length;
     const totalMinutes = totalSelected * slotDuration;
+    const remainingTotalSessions = (verifiedPilot && verifiedPilot.quota && verifiedPilot.quota.remainingTotal !== undefined)
+        ? verifiedPilot.quota.remainingTotal
+        : 12;
+
     const summaryText = document.getElementById("selectedSlotsCountText");
-    const proceedBtn = document.getElementById("proceedToDetailsBtn");
+    const checkoutBtn = document.getElementById("proceedToCheckoutBtn");
 
     if (summaryText) {
-        summaryText.textContent = `${totalSelected} session${totalSelected === 1 ? '' : 's'} selected (${totalMinutes} minutes total)`;
+        summaryText.textContent = `${totalSelected} session${totalSelected === 1 ? '' : 's'} selected (${totalMinutes} mins) • ${remainingTotalSessions - totalSelected} remaining of quota`;
     }
 
-    if (proceedBtn) {
-        proceedBtn.disabled = (totalSelected === 0);
+    if (checkoutBtn) {
+        checkoutBtn.disabled = (totalSelected === 0);
     }
 
     // Real-time Visual Cross-Simulator Lock:
@@ -854,23 +969,20 @@ function clearSelectedFile(e) {
 }
 
 function initEventListeners() {
-    const proceedBtn = document.getElementById("proceedToDetailsBtn");
-    const backBtn = document.getElementById("backToSlotsBtn");
     const verifyBtn = document.getElementById("verifyAndProceedBtn");
+    const backBtn = document.getElementById("backToVerifyBtn");
+    const checkoutBtn = document.getElementById("proceedToCheckoutBtn");
 
-    proceedBtn?.addEventListener("click", () => {
-        if (selectedSlots.length === 0) {
-            showAlert('Please select at least one simulator time slot.', 'error');
-            return;
-        }
-        goToStep(2);
-    });
+    // Step 1: Submit details & verify admit card
+    verifyBtn?.addEventListener("click", handleVerifyAdmitCardStep1);
 
+    // Step 2: Back to Step 1
     backBtn?.addEventListener("click", () => {
         goToStep(1);
     });
 
-    verifyBtn?.addEventListener("click", handleVerifyAndProceed);
+    // Step 2: Proceed to Checkout with selected slots
+    checkoutBtn?.addEventListener("click", handleHoldAndProceedToCheckout);
 }
 
 function goToStep(step) {
@@ -879,16 +991,16 @@ function goToStep(step) {
 
     const s1 = document.getElementById("step1Container");
     const s2 = document.getElementById("step2Container");
+    const monthView = document.getElementById("pilotMonthView");
     const ind1 = document.getElementById("stepIndicator1");
     const ind2 = document.getElementById("stepIndicator2");
     const ind3 = document.getElementById("stepIndicator3");
 
-    const monthView = document.getElementById("pilotMonthView");
-    if (monthView) monthView.style.display = 'none';
-
     if (step === 1) {
         if (s1) s1.style.display = 'block';
         if (s2) s2.style.display = 'none';
+        if (monthView) monthView.style.display = 'none';
+
         ind1?.classList.add("active");
         ind1?.classList.remove("done");
         ind2?.classList.remove("active", "done");
@@ -897,17 +1009,23 @@ function goToStep(step) {
     } else if (step === 2) {
         if (s1) s1.style.display = 'none';
         if (s2) s2.style.display = 'block';
+        if (monthView) monthView.style.display = 'none';
+
         ind1?.classList.remove("active");
         ind1?.classList.add("done");
         ind2?.classList.add("active");
         ind2?.classList.remove("done");
         ind3?.classList.remove("active", "done");
+
+        renderQuotaBannerInSlotsStep();
+        renderSimulators();
+        updateSelectedSlotsUI();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 }
 
-// Submit details, verify admit card document & lock slots, then redirect to checkout
-async function handleVerifyAndProceed() {
+// STEP 1: Verify Pilot Admit Card upfront & fetch exact quota remaining
+async function handleVerifyAdmitCardStep1() {
     const nameInput = document.getElementById("pilotName");
     const phoneInput = document.getElementById("pilotPhone");
     const countryCodeSelect = document.getElementById("pilotCountryCode");
@@ -940,14 +1058,9 @@ async function handleVerifyAndProceed() {
         return;
     }
 
-    if (selectedSlots.length === 0) {
-        showAlert('No slots selected. Please go back and select your simulator slots.', 'error');
-        return;
-    }
-
     // Set UI to loading state
     verifyBtn.disabled = true;
-    verifyBtn.innerHTML = `<span>⏳</span> Verifying Pilot Admit Card...`;
+    verifyBtn.innerHTML = `<span>⏳</span> Verifying Admit Card & Quota...`;
     clearAlert();
 
     try {
@@ -955,10 +1068,9 @@ async function handleVerifyAndProceed() {
         formData.append("name", name);
         formData.append("phone", fullPhoneNumber);
         formData.append("email", email);
-        formData.append("selected_slots", JSON.stringify(selectedSlots));
         formData.append("admit_card", selectedAdmitCardFile);
 
-        const res = await fetch(`${BACKEND_URL}/api/pilot/verify-and-hold`, {
+        const res = await fetch(`${BACKEND_URL}/api/pilot/pre-verify`, {
             method: "POST",
             body: formData
         });
@@ -968,15 +1080,95 @@ async function handleVerifyAndProceed() {
         if (!res.ok || !data.success) {
             showAlert(data.error || 'Admit card verification failed. Please ensure your card is readable and official.', 'error');
             verifyBtn.disabled = false;
-            verifyBtn.innerHTML = `Verify Admit Card & Proceed to Checkout →`;
+            verifyBtn.innerHTML = `Verify Admit Card & Check Available Slots →`;
             return;
         }
 
-        // Verification successful! Store hold details and cart in localStorage
+        // Store verified pilot state
+        verifiedPilot = data;
+
+        showAlert(`Admit Card Verified! You have ${data.quota.remainingTotal} session${data.quota.remainingTotal === 1 ? '' : 's'} available to book.`, 'success');
+
+        // Transition to Month View / Slots Step
+        setTimeout(() => {
+            verifyBtn.disabled = false;
+            verifyBtn.innerHTML = `Verify Admit Card & Check Available Slots →`;
+            
+            // Show Month View or directly Slots Step
+            const monthView = document.getElementById("pilotMonthView");
+            const s1 = document.getElementById("step1Container");
+            const s2 = document.getElementById("step2Container");
+
+            if (s1) s1.style.display = "none";
+            if (monthView) monthView.style.display = "block";
+            if (s2) s2.style.display = "none";
+
+            const ind1 = document.getElementById("stepIndicator1");
+            const ind2 = document.getElementById("stepIndicator2");
+            ind1?.classList.remove("active");
+            ind1?.classList.add("done");
+            ind2?.classList.add("active");
+
+            renderPilotMonthCards();
+            window.scrollTo({ top: (monthView.offsetTop - 80), behavior: 'smooth' });
+        }, 800);
+
+    } catch (err) {
+        console.error('Admit card pre-verification error:', err);
+        showAlert('Server communication error during admit card verification. Please try again.', 'error');
+        verifyBtn.disabled = false;
+        verifyBtn.innerHTML = `Verify Admit Card & Check Available Slots →`;
+    }
+}
+
+// STEP 2: Lock selected slots and proceed to ₹0 Checkout
+async function handleHoldAndProceedToCheckout() {
+    const checkoutBtn = document.getElementById("proceedToCheckoutBtn");
+
+    if (!verifiedPilot || !verifiedPilot.verificationToken) {
+        showAlert('Your verification session expired. Please verify your admit card again.', 'error');
+        goToStep(1);
+        return;
+    }
+
+    if (selectedSlots.length === 0) {
+        showAlert('Please select at least one simulator time slot.', 'error');
+        return;
+    }
+
+    checkoutBtn.disabled = true;
+    checkoutBtn.innerHTML = `<span>⏳</span> Reserving Simulator Slots...`;
+    clearAlert();
+
+    try {
+        const payload = {
+            verificationToken: verifiedPilot.verificationToken,
+            docHash: verifiedPilot.docHash,
+            selected_slots: selectedSlots,
+            name: verifiedPilot.candidate.name,
+            phone: verifiedPilot.candidate.phone,
+            email: verifiedPilot.candidate.email
+        };
+
+        const res = await fetch(`${BACKEND_URL}/api/pilot/hold-selected-slots`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+            showAlert(data.error || 'Failed to hold selected slots. Please review slot selection.', 'error');
+            checkoutBtn.disabled = false;
+            checkoutBtn.innerHTML = `Proceed to ₹0 Checkout →`;
+            return;
+        }
+
+        // Store checkout items and customer info in localStorage
         localStorage.setItem("havoc_cart", JSON.stringify(data.cart_items));
         localStorage.setItem("havoc_pilot_hold_txn_id", data.hold_txn_id);
 
-        // Save customer details so checkout form is seamlessly prefilled
         const recentDetails = {
             name: data.customer.name,
             email: data.customer.email,
@@ -984,18 +1176,23 @@ async function handleVerifyAndProceed() {
         };
         localStorage.setItem("havoc_pilot_customer", JSON.stringify(recentDetails));
 
-        showAlert('Admit Card verified successfully! Redirecting to ₹0 checkout...', 'success');
+        showAlert('Slots reserved successfully! Redirecting to ₹0 checkout...', 'success');
 
-        // Redirect to checkout with promo code hint
+        const ind2 = document.getElementById("stepIndicator2");
+        const ind3 = document.getElementById("stepIndicator3");
+        ind2?.classList.remove("active");
+        ind2?.classList.add("done");
+        ind3?.classList.add("active");
+
         setTimeout(() => {
             window.location.href = `/checkout.html?pilot_promo=1`;
-        }, 1200);
+        }, 1000);
 
     } catch (err) {
-        console.error('Admit card verification error:', err);
-        showAlert('Server communication error during admit card verification. Please try again.', 'error');
-        verifyBtn.disabled = false;
-        verifyBtn.innerHTML = `Verify Admit Card & Proceed to Checkout →`;
+        console.error('Hold slots error:', err);
+        showAlert('Server communication error while holding slots. Please try again.', 'error');
+        checkoutBtn.disabled = false;
+        checkoutBtn.innerHTML = `Proceed to ₹0 Checkout →`;
     }
 }
 

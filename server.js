@@ -7941,7 +7941,349 @@ app.post('/api/admin/pilot/config', verifyToken, async (req, res) => {
     }
 });
 
-// 4. Pilot Admit Card Verification & Slot Hold Creation
+// 4a. Pilot Pre-Verification & Quota Calculation Endpoint
+app.post('/api/pilot/pre-verify', pilotAdmitCardUpload.single('admit_card'), async (req, res) => {
+    try {
+        const { name, email, phone } = req.body;
+
+        if (!name || !email || !phone) {
+            return res.status(400).json({ error: 'Please provide your Full Name, Phone Number, and Email Address.' });
+        }
+
+        if (!req.file || !req.file.buffer) {
+            return res.status(400).json({ error: 'Please upload your Pilot Admit Card document (PDF or Image).' });
+        }
+
+        const config = await getPilotConfig();
+        const selectedSims = config.selected_simulators || [];
+        const slotDuration = config.session_duration_minutes || 30;
+
+        // Perform OCR verification of Admit Card document
+        const verificationResult = await verifyAdmitCardDocument(
+            req.file.buffer,
+            req.file.mimetype,
+            req.file.originalname,
+            null,
+            name
+        );
+
+        if (!verificationResult.isValid) {
+            return res.status(422).json({
+                error: verificationResult.error || 'Admit card verification failed. Please upload a clear official Pilot Admit Card.',
+                canRetry: true
+            });
+        }
+
+        const { docHash, rawIdentifier } = verificationResult;
+
+        // Check for suspicious/cancelled cards
+        const existingCard = await new Promise((resolve) => {
+            db.get("SELECT * FROM pilot_admit_cards WHERE doc_identifier_hash = ?", [docHash], (err, row) => {
+                if (err) return resolve(null);
+                resolve(row);
+            });
+        });
+
+        if (existingCard && existingCard.status === 'SUSPICIOUS_CANCELLED') {
+            return res.status(409).json({
+                error: 'This admit card was flagged and cancelled by staff. It cannot be reused.',
+                canRetry: false
+            });
+        }
+
+        // Calculate quota usage across past completed/booked orders
+        const usage = await getPilotQuotaUsage(docHash, rawIdentifier, phone.trim());
+        const MAX_TOTAL_SESSIONS = 12;
+        const MAX_PER_SIM_SESSIONS = 6;
+
+        const currentTotalBooked = usage.totalBooked || 0;
+        const remainingTotal = Math.max(0, MAX_TOTAL_SESSIONS - currentTotalBooked);
+
+        if (remainingTotal <= 0) {
+            return res.status(409).json({
+                error: `Promotion quota exhausted: This Pilot Admit Card has already availed the maximum ${MAX_TOTAL_SESSIONS} complimentary sessions (${MAX_TOTAL_SESSIONS * (slotDuration / 60)} hours total).`,
+                canRetry: false
+            });
+        }
+
+        // Compute remaining quota per simulator
+        const remainingPerSim = {};
+        const bookedPerSim = {};
+        selectedSims.forEach(simName => {
+            const pastOnSim = usage.simBooked[simName] || 0;
+            bookedPerSim[simName] = pastOnSim;
+            remainingPerSim[simName] = Math.max(0, MAX_PER_SIM_SESSIONS - pastOnSim);
+        });
+
+        // Save uploaded admit card file privately to disk
+        const fileExt = path.extname(req.file.originalname) || (req.file.mimetype === 'application/pdf' ? '.pdf' : '.jpg');
+        const safeFileName = `pilot_${Date.now()}_${Math.floor(Math.random() * 10000)}${fileExt}`;
+        const safeFilePath = path.join(pilotUploadsDir, safeFileName);
+        fs.writeFileSync(safeFilePath, req.file.buffer);
+
+        // Generate verified verification token
+        const verificationToken = `PV_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
+
+        // Upsert record with status 'VERIFIED'
+        await new Promise((resolve, reject) => {
+            db.run(
+                `INSERT INTO pilot_admit_cards 
+                    (doc_identifier_hash, raw_identifier, candidate_name, candidate_phone, candidate_email, file_name, file_path, file_type, status, hold_order_id, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'VERIFIED', ?, CURRENT_TIMESTAMP)
+                 ON CONFLICT(doc_identifier_hash) DO UPDATE SET
+                    candidate_name = excluded.candidate_name,
+                    candidate_phone = excluded.candidate_phone,
+                    candidate_email = excluded.candidate_email,
+                    file_name = excluded.file_name,
+                    file_path = excluded.file_path,
+                    file_type = excluded.file_type,
+                    status = 'VERIFIED',
+                    hold_order_id = excluded.hold_order_id,
+                    created_at = CURRENT_TIMESTAMP`,
+                [docHash, rawIdentifier, name.trim(), phone.trim(), email.trim(), safeFileName, safeFilePath, req.file.mimetype, verificationToken],
+                (insErr) => {
+                    if (insErr) {
+                        db.run(
+                            `INSERT OR REPLACE INTO pilot_admit_cards 
+                                (doc_identifier_hash, raw_identifier, candidate_name, candidate_phone, candidate_email, file_name, file_path, file_type, status, hold_order_id, created_at)
+                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'VERIFIED', ?, CURRENT_TIMESTAMP)`,
+                            [docHash, rawIdentifier, name.trim(), phone.trim(), email.trim(), safeFileName, safeFilePath, req.file.mimetype, verificationToken],
+                            (rErr) => {
+                                if (rErr) return reject(rErr);
+                                resolve();
+                            }
+                        );
+                    } else {
+                        resolve();
+                    }
+                }
+            );
+        });
+
+        res.json({
+            success: true,
+            verificationToken,
+            docHash,
+            rawIdentifier,
+            candidate: {
+                name: name.trim(),
+                phone: phone.trim(),
+                email: email.trim()
+            },
+            quota: {
+                maxTotal: MAX_TOTAL_SESSIONS,
+                totalBooked: currentTotalBooked,
+                remainingTotal,
+                maxPerSim: MAX_PER_SIM_SESSIONS,
+                bookedPerSim,
+                remainingPerSim
+            }
+        });
+
+    } catch (err) {
+        console.error('[Pilot Pre-Verify Error]:', err);
+        res.status(500).json({ error: `Server error during admit card verification: ${err.message || err}` });
+    }
+});
+
+// 4b. Pilot Slot Hold Creation (after verification)
+app.post('/api/pilot/hold-selected-slots', async (req, res) => {
+    try {
+        const {
+            verificationToken,
+            docHash,
+            selected_slots,
+            name,
+            phone,
+            email
+        } = req.body;
+
+        if (!verificationToken || !docHash) {
+            return res.status(400).json({ error: 'Missing verification token. Please verify your admit card first.' });
+        }
+
+        // Verify that the record exists and matches
+        const cardRecord = await new Promise((resolve) => {
+            db.get("SELECT * FROM pilot_admit_cards WHERE doc_identifier_hash = ? AND (hold_order_id = ? OR status IN ('VERIFIED', 'HELD'))", [docHash, verificationToken], (err, row) => {
+                if (err) return resolve(null);
+                resolve(row);
+            });
+        });
+
+        if (!cardRecord) {
+            return res.status(401).json({ error: 'Admit card verification session expired or invalid. Please verify again.' });
+        }
+
+        if (cardRecord.status === 'SUSPICIOUS_CANCELLED') {
+            return res.status(409).json({ error: 'This admit card was flagged and cancelled by staff.' });
+        }
+
+        let slots = [];
+        try {
+            slots = typeof selected_slots === 'string' ? JSON.parse(selected_slots) : selected_slots;
+        } catch (e) {
+            return res.status(400).json({ error: 'Invalid slot selection payload format.' });
+        }
+
+        if (!Array.isArray(slots) || slots.length === 0) {
+            return res.status(400).json({ error: 'Please select at least one simulator time slot.' });
+        }
+
+        const config = await getPilotConfig();
+        const selectedSims = config.selected_simulators || [];
+        const slotDuration = config.session_duration_minutes || 30;
+
+        // Group slots by simulator and check counts
+        const simCounts = {};
+        for (const slot of slots) {
+            if (!slot.item_name || !slot.date || !slot.time) {
+                return res.status(400).json({ error: 'One or more selected slots is missing date/time information.' });
+            }
+            if (!selectedSims.includes(slot.item_name)) {
+                return res.status(400).json({ error: `Selected simulator "${slot.item_name}" is not eligible for Pilot Booking.` });
+            }
+            simCounts[slot.item_name] = (simCounts[slot.item_name] || 0) + 1;
+        }
+
+        const usage = await getPilotQuotaUsage(docHash, cardRecord.raw_identifier, cardRecord.candidate_phone);
+        const MAX_TOTAL_SESSIONS = 12;
+        const MAX_PER_SIM_SESSIONS = 6;
+
+        const currentTotalBooked = usage.totalBooked || 0;
+        const requestedTotal = slots.length;
+
+        if (currentTotalBooked + requestedTotal > MAX_TOTAL_SESSIONS) {
+            const remainingTotal = Math.max(0, MAX_TOTAL_SESSIONS - currentTotalBooked);
+            return res.status(400).json({
+                error: `Quota exceeded: You only have ${remainingTotal} session${remainingTotal === 1 ? '' : 's'} remaining on this admit card (Total limit: ${MAX_TOTAL_SESSIONS} sessions). You selected ${requestedTotal} sessions.`,
+                canRetry: true
+            });
+        }
+
+        for (const [simName, reqCount] of Object.entries(simCounts)) {
+            const pastCount = usage.simBooked[simName] || 0;
+            if (pastCount + reqCount > MAX_PER_SIM_SESSIONS) {
+                const remainingOnSim = Math.max(0, MAX_PER_SIM_SESSIONS - pastCount);
+                return res.status(400).json({
+                    error: `Limit exceeded for ${simName}: You have already booked/completed ${pastCount} session${pastCount === 1 ? '' : 's'}. You can only select up to ${remainingOnSim} more session${remainingOnSim === 1 ? '' : 's'} for this simulator.`,
+                    canRetry: true
+                });
+            }
+        }
+
+        // Check live conflict
+        const cleanEmail = (email || cardRecord.candidate_email || '').trim().toLowerCase();
+        const cleanPhone = (phone || cardRecord.candidate_phone || '').replace(/\D/g, '');
+
+        let hasConflict = false;
+        for (const slot of slots) {
+            const checkResult = await new Promise((resolve) => {
+                const query = "SELECT id, status, email, phone, created_at, order_id FROM bookings WHERE booking_date = ? AND booking_time = ? AND item_name = ? AND status IN ('PAID', 'SUCCESS', 'CASH', 'PENDING', 'CONFIRMED')";
+                db.all(query, [slot.date, slot.time, slot.item_name], (bErr, bRows) => {
+                    if (bErr || !bRows || bRows.length === 0) return resolve(false);
+                    for (const r of bRows) {
+                        if (r.status === 'PAID' || r.status === 'SUCCESS' || r.status === 'CASH' || (r.order_id && r.order_id.startsWith('PAYDUE_'))) {
+                            return resolve(true);
+                        }
+                        const rEmail = (r.email || '').trim().toLowerCase();
+                        const rPhone = (r.phone || '').replace(/[^\d]/g, '');
+                        if ((cleanEmail && rEmail === cleanEmail) || (cleanPhone && rPhone && rPhone === cleanPhone)) {
+                            continue;
+                        }
+                        const bAge = Date.now() - new Date(r.created_at).getTime();
+                        if (bAge <= 15 * 60 * 1000) return resolve(true);
+                    }
+                    resolve(false);
+                });
+            });
+
+            if (checkResult) {
+                hasConflict = true;
+                break;
+            }
+        }
+
+        if (hasConflict) {
+            return res.status(409).json({
+                error: 'One or more of your selected slots was just booked by another customer. Please choose different slots.',
+                canRetry: true
+            });
+        }
+
+        // Generate hold transaction ID
+        const holdTxnId = `PILOT_HOLD_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+
+        // Format items for checkout
+        const cartItems = slots.map(s => ({
+            itemName: s.item_name,
+            dateLabel: s.date,
+            slot: s.time,
+            itemPrice: '₹1500',
+            instructorFee: 0,
+            players: 1,
+            isPilotBooking: true
+        }));
+
+        // Update admit card status to HELD
+        db.run(
+            `UPDATE pilot_admit_cards SET status = 'HELD', hold_order_id = ? WHERE doc_identifier_hash = ?`,
+            [holdTxnId, docHash],
+            () => { }
+        );
+
+        // Store checkout hold
+        const bookingHoldData = slots.map(s => ({
+            item_name: s.item_name,
+            date: s.date,
+            time: s.time,
+            base_price: 1500,
+            instructor_fee: 0,
+            players: 1,
+            isPilotBooking: true
+        }));
+
+        const custName = (name || cardRecord.candidate_name || '').trim();
+        const custEmail = (email || cardRecord.candidate_email || '').trim();
+        const custPhone = (phone || cardRecord.candidate_phone || '').trim();
+
+        db.run(
+            `INSERT INTO online_checkout_holds (txn_id, customer_name, customer_email, customer_phone, amount, items_json, whatsapp_consent, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)`,
+            [holdTxnId, custName, custEmail, custPhone, 0, JSON.stringify(bookingHoldData)],
+            () => { }
+        );
+
+        // Lock slots
+        slots.forEach(slot => {
+            db.run(
+                `INSERT INTO simulator_slot_locks 
+                    (simulator_name, booking_date, booking_time, status, customer_name, customer_phone, source_platform, source_order_id, created_at)
+                 VALUES (?, ?, ?, 'PENDING', ?, ?, 'PILOT_BOOKING', ?, CURRENT_TIMESTAMP)`,
+                [slot.item_name, slot.date, slot.time, custName, custPhone, holdTxnId],
+                () => { }
+            );
+        });
+
+        res.json({
+            success: true,
+            message: 'Slots temporarily held for checkout.',
+            hold_txn_id: holdTxnId,
+            customer: {
+                name: custName,
+                email: custEmail,
+                phone: custPhone
+            },
+            cart_items: cartItems,
+            promo_coupon_code: config.coupon_code || "PILOT100"
+        });
+
+    } catch (err) {
+        console.error('[Pilot Hold Slots Error]:', err);
+        res.status(500).json({ error: `Server error while reserving slots: ${err.message || err}` });
+    }
+});
+
+// 4. Pilot Admit Card Verification & Slot Hold Creation (Legacy/Unified Endpoint)
 app.post('/api/pilot/verify-and-hold', pilotAdmitCardUpload.single('admit_card'), async (req, res) => {
     try {
         const {
