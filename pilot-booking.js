@@ -441,7 +441,7 @@ function renderSimulators() {
     const maxMins = pilotConfig.max_minutes_per_sim || 180;
     const ruleText = document.getElementById("simPromotionRuleText");
     if (ruleText) {
-        ruleText.textContent = `Promotion Limit: Up to ${maxMins} mins (${(maxMins / 60).toFixed(1)} hrs) per selected simulator`;
+        ruleText.textContent = `Pilot Quota: Up to 12 sessions total (max 6 sessions / 3 hrs per simulator across multiple bookings)`;
     }
 
     container.innerHTML = eligibleSimulators.map((sim, index) => {

@@ -700,7 +700,7 @@ db.run(`
             file_name TEXT,
             file_path TEXT,
             file_type TEXT,
-            status TEXT NOT NULL DEFAULT 'HELD', -- 'HELD', 'USED', 'SUSPICIOUS_CANCELLED'
+            status TEXT NOT NULL DEFAULT 'HELD', -- 'HELD', 'CONFIRMED', 'USED', 'SUSPICIOUS_CANCELLED'
             hold_order_id TEXT,
             confirmed_order_id TEXT,
             cancellation_reason TEXT,
@@ -728,6 +728,41 @@ db.run(`
     `;
     db.run(pilotCardsSql, [], () => { });
     db.run("CREATE INDEX IF NOT EXISTS idx_pilot_admit_hash ON pilot_admit_cards(doc_identifier_hash)", [], () => { });
+
+    // Helper: calculate total booked sessions and per-simulator usage for a pilot admit card (or applicant phone)
+    async function getPilotQuotaUsage(docHash, rawIdentifier, candidatePhone) {
+        return new Promise((resolve) => {
+            const query = `
+                SELECT item_name, order_id, status, payment_ref 
+                FROM bookings 
+                WHERE status IN ('PAID', 'ATTENDED', 'CONFIRMED', 'SUCCESS', 'CASH', 'PENDING')
+                  AND status != 'CANCELLED'
+                  AND status != 'FAILED'
+                  AND (
+                      payment_ref LIKE ? OR 
+                      payment_ref LIKE ? OR 
+                      (order_id LIKE 'PAID_PILOT_%' AND phone = ?)
+                  )
+            `;
+            const refDoc = `PILOT_ADMIT_CARD:${rawIdentifier}%`;
+            const refHash = `PILOT_HASH:${docHash}%`;
+            const cleanPhone = (candidatePhone || '').replace(/\D/g, '');
+
+            db.all(query, [refDoc, refHash, candidatePhone], (err, rows) => {
+                if (err || !rows) {
+                    return resolve({ totalBooked: 0, simBooked: {}, rows: [] });
+                }
+                const simBooked = {};
+                let totalBooked = 0;
+                rows.forEach(r => {
+                    totalBooked++;
+                    const sName = r.item_name || 'Simulator';
+                    simBooked[sName] = (simBooked[sName] || 0) + 1;
+                });
+                resolve({ totalBooked, simBooked, rows });
+            });
+        });
+    }
     db.run("CREATE INDEX IF NOT EXISTS idx_pilot_admit_status ON pilot_admit_cards(status)", [], () => { });
 
 
@@ -7825,6 +7860,8 @@ app.get('/api/pilot/config', async (req, res) => {
                     time_window_end: config.time_window_end,
                     session_duration_minutes: config.session_duration_minutes || 30,
                     max_minutes_per_sim: Math.min(config.max_minutes_per_sim || 180, 180),
+                    max_sessions_per_sim: 6,
+                    max_sessions_total: 12,
                     coupon_code: config.coupon_code || "PILOT100"
                 },
                 simulators: matchedProducts
@@ -7953,7 +7990,7 @@ app.post('/api/pilot/verify-and-hold', pilotAdmitCardUpload.single('admit_card')
         for (const [simName, totalMins] of Object.entries(simDurations)) {
             if (totalMins > maxMinutes) {
                 return res.status(400).json({
-                    error: `Promotion limit exceeded for ${simName}. Maximum allowed duration is ${maxMinutes} minutes (you selected ${totalMins} minutes).`
+                    error: `Promotion limit exceeded for ${simName}. Maximum allowed duration per order is ${maxMinutes} minutes (you selected ${totalMins} minutes).`
                 });
             }
         }
@@ -7979,6 +8016,43 @@ app.post('/api/pilot/verify-and-hold', pilotAdmitCardUpload.single('admit_card')
 
         const { docHash, rawIdentifier, normalizedId } = verificationResult;
 
+        // Quota check: 12 sessions total, max 6 sessions per simulator across multiple orders
+        const usage = await getPilotQuotaUsage(docHash, rawIdentifier, phone.trim());
+        const MAX_TOTAL_SESSIONS = 12;
+        const MAX_PER_SIM_SESSIONS = 6;
+
+        const currentTotalBooked = usage.totalBooked;
+        const requestedTotal = slots.length;
+
+        if (currentTotalBooked >= MAX_TOTAL_SESSIONS) {
+            return res.status(409).json({
+                error: `Promotion quota exhausted: This Pilot Admit Card has already availed the maximum ${MAX_TOTAL_SESSIONS} complimentary sessions (${MAX_TOTAL_SESSIONS * (slotDuration / 60)} hours total).`,
+                canRetry: false
+            });
+        }
+
+        if (currentTotalBooked + requestedTotal > MAX_TOTAL_SESSIONS) {
+            const remainingTotal = MAX_TOTAL_SESSIONS - currentTotalBooked;
+            return res.status(400).json({
+                error: `Quota exceeded: You have ${remainingTotal} session${remainingTotal === 1 ? '' : 's'} remaining on this admit card (Total limit: ${MAX_TOTAL_SESSIONS} sessions). You selected ${requestedTotal} sessions.`,
+                canRetry: true
+            });
+        }
+
+        // Validate per-simulator limits including past bookings
+        for (const [simName, totalMins] of Object.entries(simDurations)) {
+            const requestedSlotsOnSim = totalMins / slotDuration;
+            const pastSlotsOnSim = usage.simBooked[simName] || 0;
+
+            if (pastSlotsOnSim + requestedSlotsOnSim > MAX_PER_SIM_SESSIONS) {
+                const remainingOnSim = Math.max(0, MAX_PER_SIM_SESSIONS - pastSlotsOnSim);
+                return res.status(400).json({
+                    error: `Limit exceeded for ${simName}: You have already completed/booked ${pastSlotsOnSim} session${pastSlotsOnSim === 1 ? '' : 's'} on this simulator. You can only book up to ${remainingOnSim} more session${remainingOnSim === 1 ? '' : 's'} on this simulator (Maximum: ${MAX_PER_SIM_SESSIONS} sessions / 3 hours per simulator).`,
+                    canRetry: true
+                });
+            }
+        }
+
         // Check for prior usage of this document identifier
         const existingCard = await new Promise((resolve) => {
             db.get("SELECT * FROM pilot_admit_cards WHERE doc_identifier_hash = ?", [docHash], (err, row) => {
@@ -7988,12 +8062,6 @@ app.post('/api/pilot/verify-and-hold', pilotAdmitCardUpload.single('admit_card')
         });
 
         if (existingCard) {
-            if (existingCard.status === 'USED') {
-                return res.status(409).json({
-                    error: 'This Pilot Admit Card has already been used for a confirmed booking. Each admit card is valid for a single booking promotion.',
-                    canRetry: false
-                });
-            }
             if (existingCard.status === 'SUSPICIOUS_CANCELLED') {
                 return res.status(409).json({
                     error: 'This admit card was flagged and cancelled by staff. It cannot be reused.',
@@ -8188,14 +8256,16 @@ app.post('/api/pilot/checkout-confirm', async (req, res) => {
             return res.status(404).json({ error: 'No active verification hold found for this session. Please re-verify your admit card.' });
         }
 
-        // If already confirmed with order_id, return existing confirmation idempotently
-        if (admitCard.status === 'USED' && admitCard.confirmed_order_id) {
-            return res.json({
-                success: true,
-                already_confirmed: true,
-                order_id: admitCard.confirmed_order_id,
-                message: 'Booking already confirmed.'
-            });
+        // If already confirmed with order_id, check if this request was already processed for this hold
+        if (admitCard.status === 'CONFIRMED' || admitCard.status === 'USED') {
+            if (admitCard.confirmed_order_id && admitCard.hold_order_id === hold_txn_id) {
+                return res.json({
+                    success: true,
+                    already_confirmed: true,
+                    order_id: admitCard.confirmed_order_id,
+                    message: 'Booking already confirmed.'
+                });
+            }
         }
 
         if (admitCard.status === 'SUSPICIOUS_CANCELLED') {
@@ -8269,13 +8339,16 @@ app.post('/api/pilot/checkout-confirm', async (req, res) => {
             return res.status(500).json({ error: 'Failed to record confirmed bookings.' });
         }
 
-        // Mark admit card as USED with confirmed_order_id
+        // Update admit card status and track confirmed order ID (append order ID if prior orders exist)
+        const existingOid = admitCard.confirmed_order_id ? String(admitCard.confirmed_order_id) : '';
+        const updatedConfirmedOrderId = existingOid ? (existingOid.includes(confirmedOrderId) ? existingOid : `${existingOid}, ${confirmedOrderId}`) : confirmedOrderId;
+
         await new Promise((resolve) => {
             db.run(
                 `UPDATE pilot_admit_cards 
-                 SET status = 'USED', confirmed_order_id = ?, used_at = CURRENT_TIMESTAMP 
+                 SET status = 'CONFIRMED', confirmed_order_id = ?, used_at = CURRENT_TIMESTAMP 
                  WHERE id = ?`,
-                [confirmedOrderId, admitCard.id],
+                [updatedConfirmedOrderId, admitCard.id],
                 () => resolve()
             );
         });
@@ -8338,7 +8411,10 @@ app.get('/api/admin/pilot/bookings', verifyToken, (req, res) => {
             b.booking_time,
             b.status AS booking_status
         FROM pilot_admit_cards c
-        LEFT JOIN bookings b ON (b.order_id LIKE c.confirmed_order_id || '%')
+        LEFT JOIN bookings b ON (
+            b.payment_ref LIKE 'PILOT_ADMIT_CARD:' || c.raw_identifier || '%' OR 
+            (c.confirmed_order_id IS NOT NULL AND b.order_id LIKE c.confirmed_order_id || '%')
+        )
         ORDER BY c.created_at DESC, c.id DESC
     `;
 
@@ -8420,6 +8496,12 @@ app.post('/api/admin/pilot/cancel', verifyToken, (req, res) => {
         const holdOid = card.hold_order_id;
 
         // 1. Release bookings if any exist
+        db.run(
+            "UPDATE bookings SET status = 'CANCELLED', payment_ref = COALESCE(payment_ref || ' | ', '') || ? WHERE payment_ref LIKE ? OR (order_id LIKE 'PAID_PILOT_%' AND phone = ?)",
+            [`CANCELLED_BY_STAFF: ${cancelReason}`, `PILOT_ADMIT_CARD:${card.raw_identifier}%`, card.candidate_phone],
+            () => { }
+        );
+
         if (confirmedOid) {
             db.run(
                 "UPDATE bookings SET status = 'CANCELLED', payment_ref = COALESCE(payment_ref || ' | ', '') || ? WHERE order_id LIKE ?",
@@ -8469,6 +8551,7 @@ app.delete('/api/admin/pilot/record/:id', verifyToken, (req, res) => {
         const filePath = card.file_path;
 
         // Delete associated bookings if confirmed
+        db.run("DELETE FROM bookings WHERE payment_ref LIKE ? OR (order_id LIKE 'PAID_PILOT_%' AND phone = ?)", [`PILOT_ADMIT_CARD:${card.raw_identifier}%`, card.candidate_phone], () => { });
         if (confirmedOid) {
             db.run("DELETE FROM bookings WHERE order_id LIKE ?", [`${confirmedOid}%`], () => { });
             db.run("DELETE FROM simulator_slot_locks WHERE source_order_id LIKE ?", [`${confirmedOid}%`], () => { });
