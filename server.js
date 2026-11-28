@@ -728,43 +728,7 @@ db.run(`
     `;
     db.run(pilotCardsSql, [], () => { });
     db.run("CREATE INDEX IF NOT EXISTS idx_pilot_admit_hash ON pilot_admit_cards(doc_identifier_hash)", [], () => { });
-
-    // Helper: calculate total booked sessions and per-simulator usage for a pilot admit card (or applicant phone)
-    async function getPilotQuotaUsage(docHash, rawIdentifier, candidatePhone) {
-        return new Promise((resolve) => {
-            const query = `
-                SELECT item_name, order_id, status, payment_ref 
-                FROM bookings 
-                WHERE status IN ('PAID', 'ATTENDED', 'CONFIRMED', 'SUCCESS', 'CASH', 'PENDING')
-                  AND status != 'CANCELLED'
-                  AND status != 'FAILED'
-                  AND (
-                      payment_ref LIKE ? OR 
-                      payment_ref LIKE ? OR 
-                      (order_id LIKE 'PAID_PILOT_%' AND phone = ?)
-                  )
-            `;
-            const refDoc = `PILOT_ADMIT_CARD:${rawIdentifier}%`;
-            const refHash = `PILOT_HASH:${docHash}%`;
-            const cleanPhone = (candidatePhone || '').replace(/\D/g, '');
-
-            db.all(query, [refDoc, refHash, candidatePhone], (err, rows) => {
-                if (err || !rows) {
-                    return resolve({ totalBooked: 0, simBooked: {}, rows: [] });
-                }
-                const simBooked = {};
-                let totalBooked = 0;
-                rows.forEach(r => {
-                    totalBooked++;
-                    const sName = r.item_name || 'Simulator';
-                    simBooked[sName] = (simBooked[sName] || 0) + 1;
-                });
-                resolve({ totalBooked, simBooked, rows });
-            });
-        });
-    }
     db.run("CREATE INDEX IF NOT EXISTS idx_pilot_admit_status ON pilot_admit_cards(status)", [], () => { });
-
 
     // Ensure wristband_number column exists on bookings table
     if (db.isPostgres && db.pool) {
@@ -7840,6 +7804,40 @@ function parseDbTimestamp(ts) {
     return new Date(str.replace(' ', 'T') + 'Z').getTime();
 }
 
+// Helper: calculate total booked sessions and per-simulator usage for a pilot admit card (or applicant phone)
+async function getPilotQuotaUsage(docHash, rawIdentifier, candidatePhone) {
+    return new Promise((resolve) => {
+        const query = `
+            SELECT item_name, order_id, status, payment_ref 
+            FROM bookings 
+            WHERE status IN ('PAID', 'ATTENDED', 'CONFIRMED', 'SUCCESS', 'CASH', 'PENDING')
+              AND status != 'CANCELLED'
+              AND status != 'FAILED'
+              AND (
+                  payment_ref LIKE ? OR 
+                  payment_ref LIKE ? OR 
+                  (order_id LIKE 'PAID_PILOT_%' AND phone = ?)
+              )
+        `;
+        const refDoc = `PILOT_ADMIT_CARD:${rawIdentifier}%`;
+        const refHash = `PILOT_HASH:${docHash}%`;
+
+        db.all(query, [refDoc, refHash, candidatePhone], (err, rows) => {
+            if (err || !rows) {
+                return resolve({ totalBooked: 0, simBooked: {}, rows: [] });
+            }
+            const simBooked = {};
+            let totalBooked = 0;
+            rows.forEach(r => {
+                totalBooked++;
+                const sName = r.item_name || 'Simulator';
+                simBooked[sName] = (simBooked[sName] || 0) + 1;
+            });
+            resolve({ totalBooked, simBooked, rows });
+        });
+    });
+}
+
 // 1. Public Pilot Booking Config (Returns the 2 admin-selected simulators and scheduling rules)
 app.get('/api/pilot/config', async (req, res) => {
     try {
@@ -8226,7 +8224,8 @@ app.post('/api/pilot/verify-and-hold', pilotAdmitCardUpload.single('admit_card')
         });
 
     } catch (err) {
-        res.status(500).json({ error: 'Server error during admit card verification and hold creation.' });
+        console.error('[Pilot Verify & Hold Error]:', err);
+        res.status(500).json({ error: `Server error during admit card verification and hold creation: ${err.message || err}` });
     }
 });
 
