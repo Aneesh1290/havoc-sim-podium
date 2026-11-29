@@ -429,7 +429,16 @@ function renderBookings(bookingsToRender) {
             }
         });
 
-        const actualTotalPaid = parseFloat(b.total_price) || 0;
+        let actualTotalPaid = 0;
+        b.items.forEach(it => {
+            const rawName = (it.item_name || '').toLowerCase().trim();
+            const itemPriceGross = parseFloat(it.price) || 0;
+            let actualItemBase = (itemPriceGross / 1.18);
+            if (rawName.includes('race sim gt')) {
+                actualItemBase = 250.00;
+            }
+            actualTotalPaid += (actualItemBase * 1.18);
+        });
         const isDiscountedByPrice = hasMatchedCatalog && actualTotalPaid > 0 && actualTotalPaid < (calculatedCatalogTotal - 20);
 
         let vipCouponBadgeHtml = '';
