@@ -1085,8 +1085,14 @@ window.openOrderDetails = (baseOrderId) => {
                     <span>Applied to Booking</span>
                 </div>
                 ` : ''}
-                <div class="od-summary-row total"><span>Total</span><span>₹${priceFormatted}</span></div>
-                <div class="od-summary-row" style="margin-top: 1rem; margin-bottom: 0;"><span>Amount due</span><span style="font-weight: 700; color: #fff;">₹${isPending ? priceFormatted : '0.00'}</span></div>
+                <div class="od-summary-row total" style="display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; font-weight: 800; padding-top: 1rem; margin-top: 1rem; border-top: 1px solid var(--border);">
+                    <span style="color: var(--text-primary, #0f172a);">Total Amount</span>
+                    <span style="color: var(--gold, #e11d24); font-size: 1.25rem; font-weight: 900;">₹${priceFormatted}</span>
+                </div>
+                <div class="od-summary-row" style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem; margin-bottom: 0;">
+                    <span>Amount due</span>
+                    <strong style="font-weight: 800; color: ${isPending ? '#ef4444' : '#10b981'};">₹${isPending ? priceFormatted : '0.00'}</strong>
+                </div>
                 ${(order.icici_txn_id || items.find(i => i.icici_txn_id)?.icici_txn_id) ? `
                 <div class="od-summary-row" style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed rgba(255,255,255,0.1);">
                     <span style="color: var(--gold); font-size: 0.8rem;">Gateway Txn ID (ICICI)</span>
