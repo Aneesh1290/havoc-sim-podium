@@ -2695,7 +2695,7 @@
                     <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 0.4rem;">
                         Simulator Experience
                     </label>
-                    <select id="editItemSelect" style="width: 100%; padding: 0.85rem; background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; color: #fff; font-family: 'Outfit'; font-size: 0.95rem; outline: none;">
+                    <select id="editItemSelect" onchange="recalculateEditPrice(false)" style="width: 100%; padding: 0.85rem; background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; color: #fff; font-family: 'Outfit'; font-size: 0.95rem; outline: none;">
                         <!-- Injected by JS -->
                     </select>
                 </div>
@@ -2724,7 +2724,7 @@
                         <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 0.4rem;">
                             Player Count
                         </label>
-                        <select id="editPlayersSelect" onchange="toggleEditP2Field()" style="width: 100%; padding: 0.85rem; background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; color: #fff; font-family: 'Outfit'; font-size: 0.95rem; outline: none;">
+                        <select id="editPlayersSelect" onchange="toggleEditP2Field(); recalculateEditPrice(false);" style="width: 100%; padding: 0.85rem; background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; color: #fff; font-family: 'Outfit'; font-size: 0.95rem; outline: none;">
                             <option value="1">1 Player</option>
                             <option value="2">2 Players (Combo Duo)</option>
                         </select>
@@ -2743,7 +2743,7 @@
                         <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 0.4rem;">
                             Price Charged (₹)
                         </label>
-                        <input type="number" step="0.01" id="editPriceInput" style="width: 100%; padding: 0.85rem; background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; color: #fff; font-family: 'Outfit'; font-size: 1rem; font-weight: 700; outline: none;">
+                        <input type="number" step="0.01" id="editPriceInput" oninput="recalculateEditPrice(true)" style="width: 100%; padding: 0.85rem; background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; color: #fff; font-family: 'Outfit'; font-size: 1rem; font-weight: 700; outline: none;">
                     </div>
                     <div>
                         <label style="display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 0.4rem;">
@@ -2756,6 +2756,15 @@
                             <option value="CANCELLED">CANCELLED</option>
                         </select>
                     </div>
+                </div>
+
+                <!-- Extra Amount Due Preview (shown when new price exceeds already paid amount) -->
+                <div id="editExtraDuePreview" style="display: none; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.35); border-radius: 10px; padding: 0.8rem 1rem; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div style="font-size: 0.82rem; color: #fca5a5;">
+                        <strong style="color: #ef4444; display: block;">⚠️ Extra Amount Due on Reschedule</strong>
+                        <span id="editExtraDueBreakdown">Already Paid: ₹0.00 &rarr; New Total: ₹0.00</span>
+                    </div>
+                    <div style="font-size: 1.1rem; font-weight: 800; color: #ef4444;" id="editExtraDueAmount">+₹0.00</div>
                 </div>
 
             </div>

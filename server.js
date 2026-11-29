@@ -327,6 +327,7 @@ safeAddColumn('bookings', 'wristband_number', 'TEXT');
 safeAddColumn('bookings', 'applied_coupon', 'TEXT');
 safeAddColumn('bookings', 'reschedule_count', 'INTEGER DEFAULT 0');
 safeAddColumn('bookings', 'reschedule_history', "TEXT DEFAULT '[]'");
+safeAddColumn('bookings', 'amount_due', 'REAL DEFAULT 0');
 safeAddColumn('coupons', 'allowed_simulators', 'TEXT');
 safeAddColumn('coupons', 'max_sessions', 'INTEGER');
 safeAddColumn('admin_auth', 'permissions', "TEXT DEFAULT 'all'");
@@ -379,6 +380,7 @@ if (db.isPostgres) {
     db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS admin_upcoming_notified INTEGER DEFAULT 0", () => { });
     db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reschedule_count INTEGER DEFAULT 0", () => { });
     db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reschedule_history TEXT DEFAULT '[]'", () => { });
+    db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS amount_due REAL DEFAULT 0", () => { });
 } else {
     db.run("ALTER TABLE payment_links ADD COLUMN order_ids TEXT", [], () => { });
     db.run("ALTER TABLE payment_links ADD COLUMN upgrade_data TEXT", [], () => { });
@@ -3028,12 +3030,19 @@ app.put('/api/admin/bookings/:order_id/status', verifyToken, checkPermission('ed
     }
 
     const targetStatus = status.toUpperCase();
-
-    db.run(
-        `UPDATE bookings SET status = ? 
+    const shouldClearDue = ['PAID', 'CASH', 'CANCELLED', 'REFUNDED'].includes(targetStatus);
+    const updateSql = shouldClearDue
+        ? `UPDATE bookings SET status = ?, amount_due = 0 
          WHERE order_id = ? OR order_id = ? OR order_id = ? 
             OR order_id LIKE ? OR order_id LIKE ? OR order_id LIKE ?
-            OR order_id LIKE ? OR order_id LIKE ?`,
+            OR order_id LIKE ? OR order_id LIKE ?`
+        : `UPDATE bookings SET status = ? 
+         WHERE order_id = ? OR order_id = ? OR order_id = ? 
+            OR order_id LIKE ? OR order_id LIKE ? OR order_id LIKE ?
+            OR order_id LIKE ? OR order_id LIKE ?`;
+
+    db.run(
+        updateSql,
         [targetStatus, cleanId, `#${cleanId}`, `##${cleanId}`, `${cleanId}%`, `#${cleanId}%`, `##${cleanId}%`, `%FZ_${rawNum}%`, `%FZ_${rawNum}_%`],
         function (err) {
             if (err) return res.status(500).json({ error: 'Database error' });
@@ -4875,8 +4884,32 @@ app.put('/api/admin/bookings/:id/update-details', verifyToken, checkPermission('
         if (booking_time !== undefined) { updates.push('booking_time = ?'); params.push(booking_time); }
         if (players !== undefined) { updates.push('players = ?'); params.push(parseInt(players, 10) || 1); }
         if (player_two_name !== undefined) { updates.push('player_two_name = ?'); params.push(player_two_name); }
-        if (price !== undefined) { updates.push('price = ?'); params.push(parseFloat(price) || 0); }
-        if (status !== undefined) { updates.push('status = ?'); params.push(status); }
+
+        // Track extra amount due when a paid booking's price is increased during edit/reschedule/upgrade
+        const existingPrice = parseFloat(existing.price) || 0;
+        const existingDue = parseFloat(existing.amount_due) || 0;
+        const existingStatus = (existing.status || '').toUpperCase();
+        const isPaidItem = ['PAID', 'ATTENDED', 'SUCCESS', 'CASH'].includes(existingStatus) || String(existing.order_id || '').startsWith('PAID_');
+        const alreadyPaid = isPaidItem ? Math.max(0, existingPrice - existingDue) : 0;
+        let computedAmountDue = existingDue;
+
+        if (price !== undefined) {
+            const newPrice = parseFloat(price) || 0;
+            updates.push('price = ?');
+            params.push(newPrice);
+            computedAmountDue = isPaidItem ? Math.max(0, parseFloat((newPrice - alreadyPaid).toFixed(2))) : 0;
+            updates.push('amount_due = ?');
+            params.push(computedAmountDue);
+        }
+        if (status !== undefined) {
+            updates.push('status = ?');
+            params.push(status);
+            if (['PAID', 'CASH', 'CANCELLED', 'REFUNDED'].includes(String(status).toUpperCase()) && price === undefined) {
+                computedAmountDue = 0;
+                updates.push('amount_due = ?');
+                params.push(0);
+            }
+        }
         if (instructor_id !== undefined) { updates.push('instructor_id = ?'); params.push(instructor_id); }
 
         if (updates.length === 0) {
@@ -4937,7 +4970,7 @@ app.put('/api/admin/bookings/:id/update-details', verifyToken, checkPermission('
                 success: true,
                 message: 'Booking details updated successfully.',
                 booking_id: bookingId,
-                updated: { item_name: finalItem, booking_date: finalDate, booking_time: finalTime, players, price }
+                updated: { item_name: finalItem, booking_date: finalDate, booking_time: finalTime, players, price, amount_due: computedAmountDue }
             });
         });
     });

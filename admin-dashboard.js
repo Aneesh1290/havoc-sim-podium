@@ -439,6 +439,7 @@ function renderBookings(bookingsToRender) {
             }
             actualTotalPaid += (actualItemBase * 1.18);
         });
+        const orderAmountDue = b.items.reduce((sum, it) => sum + (parseFloat(it.amount_due) || 0), 0);
         const isDiscountedByPrice = hasMatchedCatalog && actualTotalPaid > 0 && actualTotalPaid < (calculatedCatalogTotal - 20);
 
         let vipCouponBadgeHtml = '';
@@ -501,6 +502,7 @@ function renderBookings(bookingsToRender) {
                         </div>
                     </div>
                 ` : `₹${actualTotalPaid.toFixed(2)}`}
+                ${orderAmountDue > 0.01 ? `<div style="margin-top: 3px;"><span style="display: inline-block; font-size: 0.68rem; font-weight: 800; color: #ef4444; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.35); padding: 1px 6px; border-radius: 4px;">Due: ₹${orderAmountDue.toFixed(2)}</span></div>` : ''}
             </td>
             <td style="color: #60a5fa; font-size: 0.85rem;">
                 ${b.items.length} 
@@ -934,6 +936,10 @@ window.openOrderDetails = (baseOrderId) => {
         const taxFormatted = totalTax.toFixed(2);
         const priceFormatted = rawTotalAmount.toFixed(2);
 
+        const extraAmountDue = items.reduce((sum, i) => sum + (parseFloat(i.amount_due) || 0), 0);
+        const displayAmountDue = isPending ? rawTotalAmount : extraAmountDue;
+        const alreadyPaidAmount = isPending ? 0 : Math.max(0, rawTotalAmount - extraAmountDue);
+
         let moreActionsMenuHtml = '';
         if (canEdit) {
             moreActionsMenuHtml += `
@@ -1173,10 +1179,26 @@ window.openOrderDetails = (baseOrderId) => {
                     <span style="color: var(--text-primary, #0f172a);">Total Amount</span>
                     <span style="color: var(--gold, #e11d24); font-size: 1.25rem; font-weight: 900;">₹${priceFormatted}</span>
                 </div>
+                ${(!isPending && extraAmountDue > 0.01) ? `
+                <div class="od-summary-row" style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem;">
+                    <span>Already Paid</span>
+                    <strong style="font-weight: 700; color: #10b981;">₹${alreadyPaidAmount.toFixed(2)}</strong>
+                </div>
+                ` : ''}
                 <div class="od-summary-row" style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem; margin-bottom: 0;">
                     <span>Amount due</span>
-                    <strong style="font-weight: 800; color: ${isPending ? '#ef4444' : '#10b981'};">₹${isPending ? priceFormatted : '0.00'}</strong>
+                    <strong style="font-weight: 800; color: ${displayAmountDue > 0.01 ? '#ef4444' : '#10b981'};">₹${displayAmountDue.toFixed(2)}</strong>
                 </div>
+                ${displayAmountDue > 0.01 ? `
+                <div style="margin-top: 0.9rem; padding: 0.75rem; border-radius: 10px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); display: flex; flex-direction: column; gap: 8px;">
+                    <div style="font-size: 0.78rem; color: #fca5a5; font-weight: 600;">
+                        ${(!isPending && extraAmountDue > 0.01) ? 'Balance difference pending after reschedule/upgrade.' : 'Payment pending for this booking.'}
+                    </div>
+                    <button type="button" id="btnSendDuePaymentLink" onclick="sendOrderDuePaymentLink('${baseOrderId}', ${displayAmountDue.toFixed(2)})" style="width: 100%; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: none; padding: 0.65rem 1rem; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 12px rgba(37,99,235,0.25);">
+                        <span>🔗</span> Send Payment Link (₹${displayAmountDue.toFixed(2)})
+                    </button>
+                </div>
+                ` : ''}
                 ${(order.icici_txn_id || items.find(i => i.icici_txn_id)?.icici_txn_id) ? `
                 <div class="od-summary-row" style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed rgba(255,255,255,0.1);">
                     <span style="color: var(--gold); font-size: 0.8rem;">Gateway Txn ID (ICICI)</span>
@@ -8370,7 +8392,12 @@ window.submitUpgradeBooking = async function() {
             throw new Error(updateData.error || 'Failed to update booking package');
         }
 
-        alert(`✓ Order package updated to "${targetProduct}" (₹${targetPrice.toFixed(2)})!`);
+        const extraDue = parseFloat(updateData.updated?.amount_due) || 0;
+        if (extraDue > 0) {
+            alert(`✓ Order package updated to "${targetProduct}" (₹${targetPrice.toFixed(2)})!\n\nExtra Amount Due: ₹${extraDue.toFixed(2)}\nYou can send the payment link from Order Details.`);
+        } else {
+            alert(`✓ Order package updated to "${targetProduct}" (₹${targetPrice.toFixed(2)})!`);
+        }
         closeUpgradeModal();
 
         // Refresh views
@@ -8381,6 +8408,7 @@ window.submitUpgradeBooking = async function() {
             if (deskItem) {
                 deskItem.item_name = targetProduct;
                 deskItem.price = targetPrice;
+                deskItem.amount_due = extraDue;
                 deskItem.players = players;
                 deskItem.player_two_name = players === 2 ? p2Name : null;
             }
@@ -8406,7 +8434,16 @@ window.openEditBookingModal = async function(bookingId) {
         return;
     }
 
-    window._editBookingState = { ...booking };
+    const existingPrice = parseFloat(booking.price) || 0;
+    const existingDue = parseFloat(booking.amount_due) || 0;
+    const isPaidItem = ['PAID', 'ATTENDED', 'SUCCESS', 'CASH'].includes((booking.status || '').toUpperCase()) || String(booking.order_id || '').startsWith('PAID_');
+    const alreadyPaid = isPaidItem ? Math.max(0, existingPrice - existingDue) : 0;
+
+    window._editBookingState = {
+        ...booking,
+        alreadyPaid,
+        isPaidItem
+    };
 
     const modal = document.getElementById('editBookingModal');
     if (!modal) return;
@@ -8417,15 +8454,17 @@ window.openEditBookingModal = async function(bookingId) {
     itemSelect.innerHTML = '';
     if (prods.length === 0) {
         itemSelect.innerHTML = `
-            <option value="RC Flying Sim">RC Flying Sim</option>
-            <option value="Flight Sim Pro (Airbus Edition)">Flight Sim Pro (Airbus Edition)</option>
-            <option value="F1 Simulator Pro">F1 Simulator Pro</option>
+            <option value="RC Flying Sim" data-price="354" data-two-player-price="531">RC Flying Sim</option>
+            <option value="Flight Sim Pro (Airbus Edition)" data-price="1770" data-two-player-price="2655">Flight Sim Pro (Airbus Edition)</option>
+            <option value="F1 Simulator Pro" data-price="708" data-two-player-price="1062">F1 Simulator Pro</option>
         `;
     } else {
         prods.forEach(p => {
             const opt = document.createElement('option');
             opt.value = p.name;
-            opt.textContent = p.name;
+            opt.dataset.price = p.price;
+            opt.dataset.twoPlayerPrice = p.two_player_price || (p.price * 1.5);
+            opt.textContent = `${p.name} — ₹${p.price}${p.two_player_price ? ` (2P: ₹${p.two_player_price})` : ''}`;
             if (p.name === booking.item_name) opt.selected = true;
             itemSelect.appendChild(opt);
         });
@@ -8480,8 +8519,46 @@ window.openEditBookingModal = async function(bookingId) {
     // Price & Status
     document.getElementById('editPriceInput').value = parseFloat(booking.price || 0).toFixed(2);
     document.getElementById('editStatusSelect').value = (booking.status || 'PAID').toUpperCase();
+    recalculateEditPrice(true);
 
     modal.style.display = 'flex';
+};
+
+window.recalculateEditPrice = function(manualPriceEdit = false) {
+    if (!window._editBookingState) return;
+    const itemSelect = document.getElementById('editItemSelect');
+    const playersSelect = document.getElementById('editPlayersSelect');
+    const priceInput = document.getElementById('editPriceInput');
+    const previewBox = document.getElementById('editExtraDuePreview');
+    const breakdownEl = document.getElementById('editExtraDueBreakdown');
+    const amountEl = document.getElementById('editExtraDueAmount');
+
+    if (!manualPriceEdit && itemSelect && priceInput) {
+        const selectedOpt = itemSelect.options[itemSelect.selectedIndex];
+        if (selectedOpt && selectedOpt.dataset.price) {
+            const is2P = playersSelect && playersSelect.value === '2';
+            const soloPrice = parseFloat(selectedOpt.dataset.price) || 0;
+            const duoPrice = parseFloat(selectedOpt.dataset.twoPlayerPrice) || (soloPrice * 1.5);
+            const targetPrice = is2P ? duoPrice : soloPrice;
+            if (targetPrice > 0) {
+                priceInput.value = targetPrice.toFixed(2);
+            }
+        }
+    }
+
+    const newPrice = parseFloat(priceInput?.value) || 0;
+    const { alreadyPaid, isPaidItem } = window._editBookingState;
+    const extraDue = isPaidItem ? Math.max(0, newPrice - alreadyPaid) : 0;
+
+    if (previewBox) {
+        if (extraDue > 0.01) {
+            previewBox.style.display = 'flex';
+            if (breakdownEl) breakdownEl.textContent = `Already Paid: ₹${alreadyPaid.toFixed(2)} → New Price: ₹${newPrice.toFixed(2)}`;
+            if (amountEl) amountEl.textContent = `+₹${extraDue.toFixed(2)}`;
+        } else {
+            previewBox.style.display = 'none';
+        }
+    }
 };
 
 window.toggleEditP2Field = function() {
@@ -8538,7 +8615,12 @@ window.submitEditBookingDetails = async function() {
             throw new Error(data.error || 'Failed to update booking details');
         }
 
-        alert('✓ Booking & slot details updated successfully!');
+        const extraDue = parseFloat(data.updated?.amount_due) || 0;
+        if (extraDue > 0) {
+            alert(`✓ Booking & slot details updated!\n\nExtra Amount Due: ₹${extraDue.toFixed(2)}\nYou can send a payment link to the customer from Order Details.`);
+        } else {
+            alert('✓ Booking & slot details updated successfully!');
+        }
         closeEditBookingModal();
 
         // Refresh views
@@ -8553,6 +8635,7 @@ window.submitEditBookingDetails = async function() {
                 deskItem.players = players;
                 deskItem.player_two_name = players === 2 ? playerTwoName : null;
                 deskItem.price = price;
+                deskItem.amount_due = extraDue;
                 deskItem.status = status;
             }
             renderDeskVerifiedBookings();
@@ -8568,6 +8651,83 @@ window.submitEditBookingDetails = async function() {
 };
 
 
+
+// Send Payment Link for Balance / Amount Due on an Order
+window.sendOrderDuePaymentLink = async function(baseOrderId, amountDue) {
+    if (!baseOrderId || !amountDue || parseFloat(amountDue) <= 0) return;
+
+    const allRows = window.allBookings || [];
+    const items = allRows.filter(b => {
+        let bId = b.order_id || '';
+        const parts = bId.split('_');
+        if ((parts[1] === 'SP' || parts[1] === 'FZ') && parts.length >= 4) {
+            bId = parts.slice(0, 3).join('_');
+        } else if (parts.length >= 4 && !bId.startsWith('PAYDUE_FZ_') && !bId.startsWith('PAID_FZ_')) {
+            bId = parts.slice(0, 3).join('_');
+        }
+        return bId === baseOrderId;
+    });
+
+    const order = items[0] || {};
+    const cleanOrderId = String(baseOrderId).replace(/^#+/, '');
+    const customerName = order.name || 'Customer';
+    const customerPhone = order.phone || '';
+    const customerEmail = order.email || '';
+    const numAmount = parseFloat(amountDue);
+
+    if (!confirm(`Generate & send payment link of ₹${numAmount.toFixed(2)} to ${customerName}${customerPhone ? ` (${customerPhone})` : ''} for Order #${cleanOrderId}?`)) {
+        return;
+    }
+
+    const btn = document.getElementById('btnSendDuePaymentLink');
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳</span> Creating & Sending Link...';
+    }
+
+    try {
+        const orderIdsList = items.map(i => i.order_id).filter(Boolean);
+        const res = await fetchAuth('/api/admin/payment-links', {
+            method: 'POST',
+            body: JSON.stringify({
+                amount: numAmount,
+                customer_name: customerName,
+                customer_phone: customerPhone,
+                customer_email: customerEmail,
+                description: `Balance due after reschedule/upgrade for Order #${cleanOrderId}`,
+                order_ids: orderIdsList.length > 0 ? orderIdsList : [baseOrderId]
+            })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.error || 'Failed to create payment link');
+        }
+
+        if (navigator.clipboard && data.pay_url) {
+            navigator.clipboard.writeText(data.pay_url).catch(() => {});
+        }
+
+        if (data.wa_sent) {
+            alert(`✓ Payment link of ₹${numAmount.toFixed(2)} created & sent to ${customerPhone} via WhatsApp!\n\nLink (copied to clipboard):\n${data.pay_url}`);
+        } else if (data.wa_me_url) {
+            if (confirm(`✓ Payment link created (copied to clipboard):\n${data.pay_url}\n\nWhatsApp auto-send was not triggered. Would you like to open WhatsApp Web to send it now?`)) {
+                window.open(data.wa_me_url, '_blank');
+            }
+        } else {
+            alert(`✓ Payment link created (copied to clipboard):\n${data.pay_url}`);
+        }
+    } catch (err) {
+        console.error('Error sending order due payment link:', err);
+        alert(err.message || 'Failed to create/send payment link.');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
+};
 
 // Manual Send Advance Reminder & Payment Link
 window.sendAdvanceReminderOrder = async function(orderId) {
