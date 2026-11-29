@@ -785,31 +785,28 @@ window.openOrderDetails = (baseOrderId) => {
         const placedDateStr = placedDateObj.toLocaleString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
         
         let catalogBaseSum = 0;
-        let effectiveBaseSum = 0;
+        let actualItemsSum = 0;
         let itemsHtml = '';
         items.forEach(item => {
             const rawName = (item.item_name || '').toLowerCase().trim();
             const matchedKey = Object.keys(CATALOG_STANDARD_BASE_PRICES).find(k => rawName.includes(k) || k.includes(rawName));
             const players = parseInt(item.players, 10) || 1;
             
-            // Standard catalog rate (e.g. ₹500 for Race Sim GT, ₹400 for PS5)
+            // Standard catalog base rate before tax (e.g. ₹500 for Race Sim GT, ₹400 for PS5)
             const standardBase = matchedKey ? (CATALOG_STANDARD_BASE_PRICES[matchedKey] * (players > 1 ? 1.5 : 1)) : null;
             
-            // Actual allocated amount in this order
-            const itemPriceNum = parseFloat(item.price) || 0;
-            let actualPaidBase = (itemPriceNum / 1.18);
-            if (rawName.includes('race sim gt') && actualPaidBase > 190 && actualPaidBase < 240) {
-                actualPaidBase = 250.00;
-            }
+            // Actual recorded gross price and base before tax for this item
+            const itemPriceGross = parseFloat(item.price) || 0;
+            actualItemsSum += itemPriceGross;
+            const actualItemBase = (itemPriceGross / 1.18);
 
             // Display standard catalog base rate if known, or fallback to stored base
-            const catalogBase = standardBase || actualPaidBase;
+            const catalogBase = standardBase || actualItemBase;
             catalogBaseSum += catalogBase;
-            effectiveBaseSum += actualPaidBase;
 
             const displayBaseCost = catalogBase.toFixed(2);
-            const actualPaidBaseFormatted = actualPaidBase.toFixed(2);
-            const isDiscounted = standardBase && (actualPaidBase < (standardBase - 5));
+            const actualPaidBaseFormatted = actualItemBase.toFixed(2);
+            const isDiscounted = standardBase && (actualItemBase < (standardBase - 5));
             
             // Resolve slot wristband color badge (only if a color was explicitly configured for this slot)
             let slotColorBadgeHtml = '';
@@ -909,17 +906,17 @@ window.openOrderDetails = (baseOrderId) => {
         const canRefund = hasAllPerms || userPerms.includes('refunds');
 
         // Unified financial calculation derived directly from line items
-        const rawTotalAmount = items.reduce((sum, b) => sum + (parseFloat(b.price) || 0), 0);
-        const hasCatalogDiscount = catalogBaseSum > (effectiveBaseSum + 5);
-        const discountAmount = hasCatalogDiscount ? (catalogBaseSum - effectiveBaseSum) : 0;
-        const taxAmount = effectiveBaseSum * 0.18;
-        const totalAmount = effectiveBaseSum + taxAmount;
+        const rawTotalAmount = actualItemsSum;
+        const totalBaseCost = rawTotalAmount / 1.18;
+        const totalTax = rawTotalAmount - totalBaseCost;
+        const hasCatalogDiscount = catalogBaseSum > (totalBaseCost + 5);
+        const discountAmount = hasCatalogDiscount ? (catalogBaseSum - totalBaseCost) : 0;
 
         const catalogBaseFormatted = catalogBaseSum.toFixed(2);
-        const baseCostFormatted = effectiveBaseSum.toFixed(2);
+        const baseCostFormatted = totalBaseCost.toFixed(2);
         const discountFormatted = discountAmount.toFixed(2);
-        const taxFormatted = taxAmount.toFixed(2);
-        const priceFormatted = totalAmount.toFixed(2);
+        const taxFormatted = totalTax.toFixed(2);
+        const priceFormatted = rawTotalAmount.toFixed(2);
 
         let moreActionsMenuHtml = '';
         if (canEdit) {
