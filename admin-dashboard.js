@@ -906,6 +906,7 @@ window.openOrderDetails = (baseOrderId) => {
         const canRefund = hasAllPerms || userPerms.includes('refunds');
 
         // Unified financial calculation derived directly from line items
+        const totalAmount = actualItemsSum;
         const rawTotalAmount = actualItemsSum;
         const totalBaseCost = rawTotalAmount / 1.18;
         const totalTax = rawTotalAmount - totalBaseCost;
