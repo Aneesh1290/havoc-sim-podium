@@ -751,6 +751,20 @@ window.openOrderDetails = (baseOrderId) => {
             return 'badge-pending';
         };
 
+        // Catalog standard tariff dictionary (Standard base price before 18% GST)
+        const CATALOG_STANDARD_BASE_PRICES = {
+            'rc flying sim': 300,
+            'race sim beginner': 300,
+            'race sim jr.': 400,
+            'race sim gt': 500,
+            'race sim f1': 600,
+            'flight sim pro (airbus edition)': 1500,
+            'flight sim pro (boeing edition)': 1500,
+            'play station ps5 - station one': 400,
+            'play station ps5 - station two': 400,
+            'race sim jr & play station ps5': 600
+        };
+
         const totalAmount = items.reduce((sum, b) => sum + (parseFloat(b.price) || 0), 0);
         const priceFormatted = totalAmount.toFixed(2);
         const baseCostFormatted = (totalAmount / 1.18).toFixed(2);
@@ -774,10 +788,26 @@ window.openOrderDetails = (baseOrderId) => {
         if (isNaN(placedDateObj.getTime())) placedDateObj = new Date();
         const placedDateStr = placedDateObj.toLocaleString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
         
+        let catalogBaseSum = 0;
         let itemsHtml = '';
         items.forEach(item => {
+            const rawName = (item.item_name || '').toLowerCase().trim();
+            const matchedKey = Object.keys(CATALOG_STANDARD_BASE_PRICES).find(k => rawName.includes(k) || k.includes(rawName));
+            const players = parseInt(item.players, 10) || 1;
+            
+            // Standard catalog rate (e.g. ₹500 for Race Sim GT, ₹400 for PS5)
+            const standardBase = matchedKey ? (CATALOG_STANDARD_BASE_PRICES[matchedKey] * (players > 1 ? 1.5 : 1)) : null;
+            
+            // Actual allocated amount in this order
             const itemPriceNum = parseFloat(item.price) || 0;
-            const itemBaseCost = (itemPriceNum / 1.18).toFixed(2);
+            const actualPaidBase = (itemPriceNum / 1.18);
+
+            // Display standard catalog base rate if known, or fallback to stored base
+            const catalogBase = standardBase || actualPaidBase;
+            catalogBaseSum += catalogBase;
+            const displayBaseCost = catalogBase.toFixed(2);
+            const actualPaidBaseFormatted = actualPaidBase.toFixed(2);
+            const isDiscounted = standardBase && (actualPaidBase < (standardBase - 5));
             
             // Resolve slot wristband color badge (only if a color was explicitly configured for this slot)
             let slotColorBadgeHtml = '';
@@ -841,10 +871,19 @@ window.openOrderDetails = (baseOrderId) => {
                     </div>
                     <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
                         <div style="display: flex; gap: 1.5rem; align-items: center;">
-                            <span style="color: var(--muted);">₹${itemBaseCost}</span>
+                            <span style="color: var(--muted); text-align: right;">
+                                ${isDiscounted ? `<del style="color: #94a3b8; font-size: 0.85em; margin-right: 4px;">₹${displayBaseCost}</del><span style="color: #4ade80; font-weight: 600;">₹${actualPaidBaseFormatted}</span>` : `₹${displayBaseCost}`}
+                            </span>
                             <span style="color: var(--muted);">X 1</span>
-                            <span style="font-weight: 600;">₹${itemBaseCost}</span>
+                            <span style="font-weight: 600;">
+                                ${isDiscounted ? `₹${actualPaidBaseFormatted}` : `₹${displayBaseCost}`}
+                            </span>
                         </div>
+                        ${isDiscounted ? `
+                            <span style="font-size: 0.7rem; color: #4ade80; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25); border-radius: 4px; padding: 1px 6px; font-weight: 600;">
+                                Catalog: ₹${displayBaseCost} (Promo applied)
+                            </span>
+                        ` : ''}
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                             <button type="button" onclick="openUpgradeBookingModal(${item.id})" title="Upgrade Simulator or Combo Package" style="background: rgba(229,184,105,0.12); border: 1px solid rgba(229,184,105,0.35); color: var(--gold); font-size: 0.72rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                                 <span>🚀</span> Upgrade
@@ -1073,7 +1112,16 @@ window.openOrderDetails = (baseOrderId) => {
                 <div class="od-card-title">
                     <div>Payment info <span class="od-badge ${getBadgeClass(paymentBadge)}" style="font-size: 0.65rem; margin-left: 0.5rem;">${paymentBadge}</span></div>
                 </div>
-                <div class="od-summary-row"><span>Items</span><span>₹${baseCostFormatted}</span></div>
+                <div class="od-summary-row">
+                    <span>${catalogBaseSum > (parseFloat(baseCostFormatted) + 5) ? 'Catalog Base Subtotal' : 'Items (Base)'}</span>
+                    <span>₹${catalogBaseSum > (parseFloat(baseCostFormatted) + 5) ? catalogBaseSum.toFixed(2) : baseCostFormatted}</span>
+                </div>
+                ${catalogBaseSum > (parseFloat(baseCostFormatted) + 5) ? `
+                <div class="od-summary-row" style="color: #4ade80;">
+                    <span>Discounted Base</span>
+                    <span>₹${baseCostFormatted}</span>
+                </div>
+                ` : ''}
                 <div class="od-summary-row"><span>Shipping</span><span>₹0.00</span></div>
                 <div class="od-summary-row"><span>Tax (18% GST)</span><span>₹${taxFormatted}</span></div>
                 ${appliedCouponCode ? `
@@ -1082,7 +1130,7 @@ window.openOrderDetails = (baseOrderId) => {
                         <span>🏷️ Coupon Discount</span>
                         <span style="font-family: monospace; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 900;">${escapeHtml(appliedCouponCode)}</span>
                     </span>
-                    <span>Applied to Booking</span>
+                    <span>${catalogBaseSum > (parseFloat(baseCostFormatted) + 5) ? `-₹${((catalogBaseSum * 1.18) - totalAmount).toFixed(2)}` : 'Applied to Booking'}</span>
                 </div>
                 ` : ''}
                 <div class="od-summary-row total" style="display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; font-weight: 800; padding-top: 1rem; margin-top: 1rem; border-top: 1px solid var(--border);">
