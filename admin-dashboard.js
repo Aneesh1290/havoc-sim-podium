@@ -765,10 +765,6 @@ window.openOrderDetails = (baseOrderId) => {
             'race sim jr & play station ps5': 600
         };
 
-        const totalAmount = items.reduce((sum, b) => sum + (parseFloat(b.price) || 0), 0);
-        const priceFormatted = totalAmount.toFixed(2);
-        const baseCostFormatted = (totalAmount / 1.18).toFixed(2);
-        const taxFormatted = (totalAmount - (totalAmount / 1.18)).toFixed(2);
         const isPending = paymentBadge === 'UNPAID';
         
         // Fallback date
@@ -789,6 +785,7 @@ window.openOrderDetails = (baseOrderId) => {
         const placedDateStr = placedDateObj.toLocaleString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
         
         let catalogBaseSum = 0;
+        let effectiveBaseSum = 0;
         let itemsHtml = '';
         items.forEach(item => {
             const rawName = (item.item_name || '').toLowerCase().trim();
@@ -808,6 +805,8 @@ window.openOrderDetails = (baseOrderId) => {
             // Display standard catalog base rate if known, or fallback to stored base
             const catalogBase = standardBase || actualPaidBase;
             catalogBaseSum += catalogBase;
+            effectiveBaseSum += actualPaidBase;
+
             const displayBaseCost = catalogBase.toFixed(2);
             const actualPaidBaseFormatted = actualPaidBase.toFixed(2);
             const isDiscounted = standardBase && (actualPaidBase < (standardBase - 5));
@@ -908,6 +907,19 @@ window.openOrderDetails = (baseOrderId) => {
         const canEdit = hasAllPerms || userPerms.includes('edit_orders');
         const canDelete = hasAllPerms || userPerms.includes('delete_orders');
         const canRefund = hasAllPerms || userPerms.includes('refunds');
+
+        // Unified financial calculation derived directly from line items
+        const rawTotalAmount = items.reduce((sum, b) => sum + (parseFloat(b.price) || 0), 0);
+        const hasCatalogDiscount = catalogBaseSum > (effectiveBaseSum + 5);
+        const discountAmount = hasCatalogDiscount ? (catalogBaseSum - effectiveBaseSum) : 0;
+        const taxAmount = effectiveBaseSum * 0.18;
+        const totalAmount = effectiveBaseSum + taxAmount;
+
+        const catalogBaseFormatted = catalogBaseSum.toFixed(2);
+        const baseCostFormatted = effectiveBaseSum.toFixed(2);
+        const discountFormatted = discountAmount.toFixed(2);
+        const taxFormatted = taxAmount.toFixed(2);
+        const priceFormatted = totalAmount.toFixed(2);
 
         let moreActionsMenuHtml = '';
         if (canEdit) {
@@ -1116,10 +1128,10 @@ window.openOrderDetails = (baseOrderId) => {
                     <div>Payment info <span class="od-badge ${getBadgeClass(paymentBadge)}" style="font-size: 0.65rem; margin-left: 0.5rem;">${paymentBadge}</span></div>
                 </div>
                 <div class="od-summary-row">
-                    <span>${catalogBaseSum > (parseFloat(baseCostFormatted) + 5) ? 'Catalog Base Subtotal' : 'Items (Base)'}</span>
-                    <span>₹${catalogBaseSum > (parseFloat(baseCostFormatted) + 5) ? catalogBaseSum.toFixed(2) : baseCostFormatted}</span>
+                    <span>${hasCatalogDiscount ? 'Catalog Base Subtotal' : 'Items (Base)'}</span>
+                    <span>₹${hasCatalogDiscount ? catalogBaseFormatted : baseCostFormatted}</span>
                 </div>
-                ${catalogBaseSum > (parseFloat(baseCostFormatted) + 5) ? `
+                ${hasCatalogDiscount ? `
                 <div class="od-summary-row" style="color: #4ade80;">
                     <span>Discounted Base</span>
                     <span>₹${baseCostFormatted}</span>
@@ -1127,15 +1139,23 @@ window.openOrderDetails = (baseOrderId) => {
                 ` : ''}
                 <div class="od-summary-row"><span>Shipping</span><span>₹0.00</span></div>
                 <div class="od-summary-row"><span>Tax (18% GST)</span><span>₹${taxFormatted}</span></div>
-                ${appliedCouponCode ? `
+                ${hasCatalogDiscount ? `
+                <div class="od-summary-row" style="color: #4ade80; font-weight: 700; background: rgba(34,197,94,0.08); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(34,197,94,0.2); margin: 6px 0;">
+                    <span style="display: flex; align-items: center; gap: 6px;">
+                        <span>🏷️ Coupon Discount</span>
+                        ${appliedCouponCode ? `<span style="font-family: monospace; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 900;">${escapeHtml(appliedCouponCode)}</span>` : '<span style="font-family: monospace; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 900;">50% OFF</span>'}
+                    </span>
+                    <span>-₹${(discountAmount * 1.18).toFixed(2)}</span>
+                </div>
+                ` : (appliedCouponCode ? `
                 <div class="od-summary-row" style="color: #4ade80; font-weight: 700; background: rgba(34,197,94,0.08); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(34,197,94,0.2); margin: 6px 0;">
                     <span style="display: flex; align-items: center; gap: 6px;">
                         <span>🏷️ Coupon Discount</span>
                         <span style="font-family: monospace; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 900;">${escapeHtml(appliedCouponCode)}</span>
                     </span>
-                    <span>${catalogBaseSum > (parseFloat(baseCostFormatted) + 5) ? `-₹${((catalogBaseSum * 1.18) - totalAmount).toFixed(2)}` : 'Applied to Booking'}</span>
+                    <span>Applied to Booking</span>
                 </div>
-                ` : ''}
+                ` : '')}
                 <div class="od-summary-row total" style="display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; font-weight: 800; padding-top: 1rem; margin-top: 1rem; border-top: 1px solid var(--border);">
                     <span style="color: var(--text-primary, #0f172a);">Total Amount</span>
                     <span style="color: var(--gold, #e11d24); font-size: 1.25rem; font-weight: 900;">₹${priceFormatted}</span>
