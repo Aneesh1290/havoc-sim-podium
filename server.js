@@ -8961,5 +8961,48 @@ app.listen(PORT, () => {
     optimizedProductData.forEach(p => {
         db.run("UPDATE products SET image_url = ?, images_json = ? WHERE id = ?", [p.image_url, p.images_json, p.id]);
     });
+
+    // One-time self-healing fix for Order #PAID_SP_160 (Mohan Achar)
+    // Ensures exactly 4 items exist: 2x PS5 Station One (12-12:30, 12:30-1) and 2x Race Sim GT (12-12:30, 12:30-1)
+    db.all("SELECT id, order_id, item_name, booking_date, booking_time FROM bookings WHERE order_id LIKE 'PAID_SP_160%' OR order_id = 'PAID_SP_160' ORDER BY id ASC", [], (err, rows) => {
+        if (!err && rows) {
+            console.log(`[Order Repair #PAID_SP_160] Current items count: ${rows.length}`);
+            rows.forEach(r => console.log(`  - ID: ${r.id}, OrderID: ${r.order_id}, Sim: ${r.item_name}, Time: ${r.booking_time}`));
+
+            // If only 3 items exist, add the missing 4th slot (Race Sim GT 12:30PM-1PM)
+            if (rows.length === 3) {
+                const hasPs1 = rows.some(r => r.item_name && r.item_name.includes('Station One') && r.booking_time.includes('12PM'));
+                const hasPs2 = rows.some(r => r.item_name && r.item_name.includes('Station One') && r.booking_time.includes('12:30PM'));
+                const hasGt1 = rows.some(r => r.item_name && r.item_name.includes('Race Sim GT'));
+
+                // Find existing non-conflicting row order_ids to determine the next suffix (e.g. PAID_SP_160_3)
+                const existingOrderIds = new Set(rows.map(r => r.order_id));
+                let nextSuffix = 'PAID_SP_160_3';
+                if (existingOrderIds.has(nextSuffix)) nextSuffix = 'PAID_SP_160_4';
+
+                // Insert the 4th item (Race Sim GT 12:30PM-1PM)
+                db.run(`
+                    INSERT INTO bookings 
+                        (order_id, name, email, phone, item_name, price, booking_date, booking_time, status, players, whatsapp_consent, payment_ref, applied_coupon)
+                    VALUES 
+                        (?, 'Mohan Achar', 'speaktomohan95@gmail.com', '9986443700', 'Race Sim GT', 236.00, 'Nov 29 (Sun)', '12:30PM-1PM', 'PAID', 1, 1, 'ICICI_REPAIRED', 'HAVOCSIM50')
+                `, [nextSuffix], function (insErr) {
+                    if (insErr) {
+                        console.error('[Order Repair #PAID_SP_160] Failed to insert missing 4th item:', insErr);
+                    } else {
+                        console.log(`[Order Repair #PAID_SP_160] Successfully restored missing 4th item (${nextSuffix})!`);
+                    }
+                });
+
+                // Also ensure simulator slot lock exists for this slot
+                db.run(`
+                    INSERT INTO simulator_slot_locks 
+                        (simulator_name, booking_date, booking_time, source_platform, source_order_id, customer_name, customer_phone, status)
+                    VALUES 
+                        ('Race Sim GT', 'Nov 29 (Sun)', '12:30PM-1PM', 'HAVOC_SIM_PODIUM', ?, 'Mohan Achar', '9986443700', 'PAID')
+                `, [nextSuffix], () => { });
+            }
+        }
+    });
 });
 
