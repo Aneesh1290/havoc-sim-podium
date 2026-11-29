@@ -770,8 +770,8 @@ document.addEventListener("DOMContentLoaded", () => {
                                 ₹${parseFloat(p.price || 0).toFixed(2)} <span style="font-size: 0.7em; color: #888;">+ GST</span>
                             </div>
                             <div class="product-actions" style="display:flex; flex-direction:column; gap:8px; margin-top:15px;">
-                                ${p.description && p.description.trim().length > 0 ? `<button class="btn-specs view-specs-btn" data-id="${p.id}" style="width:100%; border-radius:8px; padding:0.6rem;">View Specs</button>` : ''}
                                 ${p.stock_quantity > 0 ? `<button class="btn btn-product add-to-cart" data-id="${p.id}" style="margin-top:0;">Add to Cart</button>` : `<button class="btn btn-product" disabled style="margin-top:0;">Sold Out</button>`}
+                                <button class="btn-specs view-specs-btn" data-id="${p.id}" style="width:100%; border-radius:8px; padding:0.6rem;">View Specs</button>
                             </div>
                         </div>
                     </div>
@@ -901,8 +901,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
 
                 // View Specs modal logic
-                const formatSpecsHtml = (text) => {
-                    if (!text) return '';
+                const formatSpecsHtml = (text, prodName) => {
+                    if (!text || !text.trim()) {
+                        return `<p style="color:var(--text-muted, #94a3b8); line-height:1.6;">Detailed technical specifications for <strong>${prodName || 'this simulator'}</strong> are being finalized by the engineering team. Standard 30-minute high-fidelity simulation session with professional telemetry and motion immersion included.</p>`;
+                    }
                     const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
                     let html = '';
                     let inList = false;
@@ -953,7 +955,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             const compStr = p.compare_price && p.compare_price > p.price ? `<span style="text-decoration:line-through; color:#888; font-size:0.85em; margin-right:6px;">₹${parseFloat(p.compare_price).toFixed(2)}</span>` : '';
                             sdmPrice.innerHTML = `${compStr}₹${parseFloat(p.price).toFixed(2)}`;
                         }
-                        if (sdmBody) sdmBody.innerHTML = formatSpecsHtml(p.description);
+                        if (sdmBody) sdmBody.innerHTML = formatSpecsHtml(p.description, p.name);
 
                         simModal.classList.add('open');
                         document.body.style.overflow = 'hidden';

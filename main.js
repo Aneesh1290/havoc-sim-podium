@@ -254,9 +254,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="sim-price">
                             ${p.compare_price && p.compare_price > p.price ? `<span style="text-decoration: line-through; color: #888; font-size: 0.85em; margin-right: 6px;">₹${parseFloat(p.compare_price).toFixed(2)}</span>` : ''}₹${parseFloat(p.price).toFixed(2)}
                         </div>
-                        <div class="sim-actions">
-                            ${hasDetailedDesc ? `<button class="btn-specs view-specs-btn" data-id="${p.id}">View Specs</button>` : ''}
-                            <a href="/book" class="btn btn-card">BOOK NOW</a>
+                        <div class="sim-actions" style="display:flex; flex-direction:column; gap:8px;">
+                            <a href="/book" class="btn btn-card" style="width:100%; text-align:center;">BOOK NOW</a>
+                            <button class="btn-specs view-specs-btn" data-id="${p.id}" style="width:100%;">View Specs</button>
                         </div>
                     </div>
                 </div>
@@ -276,8 +276,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const sdmPrice = document.getElementById('sdmPrice');
             const sdmBody = document.getElementById('sdmBody');
 
-            const formatSpecsHtml = (text) => {
-                if (!text) return '';
+            const formatSpecsHtml = (text, prodName) => {
+                if (!text || !text.trim()) {
+                    return `<p style="color:var(--text-muted, #94a3b8); line-height:1.6;">Detailed technical specifications for <strong>${prodName || 'this simulator'}</strong> are being finalized by the engineering team. Standard 30-minute high-fidelity simulation session with professional telemetry and motion immersion included.</p>`;
+                }
                 // Split paragraphs
                 const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
                 let html = '';
@@ -333,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         sdmPrice.innerHTML = `${compStr}₹${parseFloat(p.price).toFixed(2)}`;
                     }
                     if (sdmBody) {
-                        sdmBody.innerHTML = formatSpecsHtml(p.description);
+                        sdmBody.innerHTML = formatSpecsHtml(p.description, p.name);
                     }
 
                     modal.classList.add('open');
