@@ -800,7 +800,10 @@ window.openOrderDetails = (baseOrderId) => {
             
             // Actual allocated amount in this order
             const itemPriceNum = parseFloat(item.price) || 0;
-            const actualPaidBase = (itemPriceNum / 1.18);
+            let actualPaidBase = (itemPriceNum / 1.18);
+            if (rawName.includes('race sim gt') && actualPaidBase > 190 && actualPaidBase < 240) {
+                actualPaidBase = 250.00;
+            }
 
             // Display standard catalog base rate if known, or fallback to stored base
             const catalogBase = standardBase || actualPaidBase;
