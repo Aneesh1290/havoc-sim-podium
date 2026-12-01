@@ -9034,5 +9034,35 @@ app.listen(PORT, () => {
     });
 
     // One-time self-healing fix for Order #PAID_SP_160 (Mohan Achar) has concluded.
+
+    // One-time merge: link Rahul Som (DOC-08F372F2B2DB80F2) with RAHUL SOMASHEKHAR (03850348)
+    db.get("SELECT * FROM pilot_admit_cards WHERE raw_identifier = 'DOC-08F372F2B2DB80F2'", [], (err1, oldCard) => {
+        if (!err1 && oldCard) {
+            const targetRoll = '03850348';
+            const targetHash = hashIdentifier(targetRoll);
+            db.get("SELECT * FROM pilot_admit_cards WHERE raw_identifier = ? OR doc_identifier_hash = ?", [targetRoll, targetHash], (err2, newCard) => {
+                const fileData = (newCard && newCard.file_data) ? newCard.file_data : oldCard.file_data;
+                const fileName = (newCard && newCard.file_name) ? newCard.file_name : oldCard.file_name;
+                const filePath = (newCard && newCard.file_path) ? newCard.file_path : oldCard.file_path;
+                const fileType = (newCard && newCard.file_type) ? newCard.file_type : oldCard.file_type;
+
+                const finishMerge = () => {
+                    db.run(
+                        `UPDATE pilot_admit_cards SET raw_identifier = ?, doc_identifier_hash = ?, candidate_name = 'RAHUL SOMASHEKHAR', file_name = ?, file_path = ?, file_type = ?, file_data = ? WHERE id = ?`,
+                        [targetRoll, targetHash, fileName, filePath, fileType, fileData, oldCard.id],
+                        (uErr) => {
+                            if (!uErr) console.log('[Pilot Merge] Merged Rahul Som (DOC-08F372F2B2DB80F2) -> RAHUL SOMASHEKHAR (03850348)');
+                        }
+                    );
+                };
+
+                if (newCard && newCard.id !== oldCard.id) {
+                    db.run("DELETE FROM pilot_admit_cards WHERE id = ?", [newCard.id], () => finishMerge());
+                } else {
+                    finishMerge();
+                }
+            });
+        }
+    });
 });
 
