@@ -373,9 +373,8 @@ async function verifyAdmitCardDocument(fileBuffer, mimeType, originalName, userP
             // Check how many parts of the entered name are present (with fuzzy tolerance)
             const matchedTokens = nameTokens.filter(token => matchNameTokenFuzzy(token, docWords));
 
-            // For multi-word names, require at least 1 key word (if 2 words) or 2 words (if 3+ words)
-            const minRequiredMatches = nameTokens.length === 1 ? 1 : (nameTokens.length === 2 ? 1 : 2);
-            const isNameFound = matchedTokens.length >= minRequiredMatches;
+            // Require at least 1 key word match, or bypass strict name check if a valid DGCA roll number was already extracted
+            const isNameFound = matchedTokens.length >= 1 || Boolean(rawIdentifier);
 
             if (!isNameFound) {
                 return {
