@@ -383,8 +383,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                     return;
                 }
 
-                // 2. Handle max sessions restriction
-                const maxSessions = coupon.max_sessions ? parseInt(coupon.max_sessions) : null;
+                // 2. Handle max sessions restriction (skip cap for verified Pilot Bookings which enforce their own 12-session quota)
+                const isPilotCart = cart.some(i => i.isPilotBooking) || window.location.search.includes('pilot=true');
+                const maxSessions = (!isPilotCart && coupon.max_sessions) ? parseInt(coupon.max_sessions) : null;
                 let eligibleItems = matchingItems;
                 let isSessionCapped = false;
                 if (maxSessions && maxSessions > 0 && eligibleItems.length > maxSessions) {
