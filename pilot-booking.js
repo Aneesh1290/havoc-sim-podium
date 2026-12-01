@@ -133,16 +133,6 @@ function extractAvailableMonths() {
         label: `${monthNames[currentMonthIdx]} ${currentYear}`
     });
 
-    // 2. Next Month (e.g. December 2026) - always provide so pilots can plan ahead
-    let nextIdx = (currentMonthIdx + 1) % 12;
-    let nextYear = currentMonthIdx + 1 > 11 ? currentYear + 1 : currentYear;
-    months.push({
-        name: monthNames[nextIdx],
-        year: nextYear,
-        idx: nextIdx,
-        label: `${monthNames[nextIdx]} ${nextYear}`
-    });
-
     allAvailableMonths = months;
     if (!activeMonthFilter || (!allAvailableMonths.some(m => m.label === activeMonthFilter) && activeMonthFilter !== "ALL")) {
         activeMonthFilter = allAvailableMonths[0].label;
