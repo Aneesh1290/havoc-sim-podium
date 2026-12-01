@@ -1058,6 +1058,33 @@ async function handleVerifyAdmitCardStep1() {
         return;
     }
 
+async function renderPdfFirstPageToPngFile(pdfFile) {
+    if (!window.pdfjsLib) {
+        await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+            script.onload = resolve;
+            script.onerror = () => reject(new Error('Could not load PDF renderer'));
+            document.head.appendChild(script);
+        });
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const arrayBuffer = await pdfFile.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const page = await pdf.getPage(1);
+    const viewport = page.getViewport({ scale: 2.0 });
+
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    const ctx = canvas.getContext('2d');
+    await page.render({ canvasContext: ctx, viewport }).promise;
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    return new File([blob], pdfFile.name.replace(/\.pdf$/i, '.png'), { type: 'image/png' });
+}
+
     // Set UI to loading state
     verifyBtn.disabled = true;
     verifyBtn.innerHTML = `<span>⏳</span> Verifying Admit Card & Quota...`;
@@ -1070,12 +1097,34 @@ async function handleVerifyAdmitCardStep1() {
         formData.append("email", email);
         formData.append("admit_card", selectedAdmitCardFile);
 
-        const res = await fetch(`${BACKEND_URL}/api/pilot/pre-verify`, {
+        let res = await fetch(`${BACKEND_URL}/api/pilot/pre-verify`, {
             method: "POST",
             body: formData
         });
 
-        const data = await res.json();
+        let data = await res.json();
+
+        // Automatic fallback for scanned/image-only PDFs: render page 1 to PNG in browser and retry
+        const isPdfUpload = selectedAdmitCardFile.type === 'application/pdf' || /\.pdf$/i.test(selectedAdmitCardFile.name || '');
+        if ((!res.ok || !data.success) && isPdfUpload && data.error && /scanned|image-only/i.test(data.error)) {
+            verifyBtn.innerHTML = `<span>⏳</span> Converting scanned PDF & verifying...`;
+            try {
+                const pngFile = await renderPdfFirstPageToPngFile(selectedAdmitCardFile);
+                const retryForm = new FormData();
+                retryForm.append("name", name);
+                retryForm.append("phone", fullPhoneNumber);
+                retryForm.append("email", email);
+                retryForm.append("admit_card", pngFile);
+
+                res = await fetch(`${BACKEND_URL}/api/pilot/pre-verify`, {
+                    method: "POST",
+                    body: retryForm
+                });
+                data = await res.json();
+            } catch (pdfConvErr) {
+                console.warn('Scanned PDF conversion fallback failed:', pdfConvErr);
+            }
+        }
 
         if (!res.ok || !data.success) {
             showAlert(data.error || 'Admit card verification failed. Please ensure your card is readable and official.', 'error');
