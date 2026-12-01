@@ -267,6 +267,12 @@ async function verifyAdmitCardDocument(fileBuffer, mimeType, originalName, userP
 
     // Blurry / unreadable document detection
     if (upperText.trim().length < 25 || (!hasAdmitCardMarker && !hasPilotMarker)) {
+        if (isPdf) {
+            return {
+                isValid: false,
+                error: 'This PDF appears to be a scanned/image-only PDF with no selectable text. Please upload a clear JPG/PNG photo or screenshot of your Pilot Admit Card instead.'
+            };
+        }
         return {
             isValid: false,
             error: 'The uploaded image appears blurry, low-resolution, or unreadable. Please upload a clearer photo or the original PDF of your official Pilot Admit Card.'
