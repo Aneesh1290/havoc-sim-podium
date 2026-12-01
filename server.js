@@ -328,6 +328,7 @@ safeAddColumn('bookings', 'applied_coupon', 'TEXT');
 safeAddColumn('bookings', 'reschedule_count', 'INTEGER DEFAULT 0');
 safeAddColumn('bookings', 'reschedule_history', "TEXT DEFAULT '[]'");
 safeAddColumn('bookings', 'amount_due', 'REAL DEFAULT 0');
+safeAddColumn('pilot_admit_cards', 'file_data', 'TEXT');
 safeAddColumn('coupons', 'allowed_simulators', 'TEXT');
 safeAddColumn('coupons', 'max_sessions', 'INTEGER');
 safeAddColumn('admin_auth', 'permissions', "TEXT DEFAULT 'all'");
@@ -381,6 +382,7 @@ if (db.isPostgres) {
     db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reschedule_count INTEGER DEFAULT 0", () => { });
     db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reschedule_history TEXT DEFAULT '[]'", () => { });
     db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS amount_due REAL DEFAULT 0", () => { });
+    db.pool.query("ALTER TABLE pilot_admit_cards ADD COLUMN IF NOT EXISTS file_data TEXT", () => { });
 } else {
     db.run("ALTER TABLE payment_links ADD COLUMN order_ids TEXT", [], () => { });
     db.run("ALTER TABLE payment_links ADD COLUMN upgrade_data TEXT", [], () => { });
@@ -8048,11 +8050,12 @@ app.post('/api/pilot/pre-verify', pilotAdmitCardUpload.single('admit_card'), asy
             remainingPerSim[simName] = Math.max(0, MAX_PER_SIM_SESSIONS - pastOnSim);
         });
 
-        // Save uploaded admit card file privately to disk
+        // Save uploaded admit card file privately to disk & base64 in DB (survives ephemeral deploys)
         const fileExt = path.extname(req.file.originalname) || (req.file.mimetype === 'application/pdf' ? '.pdf' : '.jpg');
         const safeFileName = `pilot_${Date.now()}_${Math.floor(Math.random() * 10000)}${fileExt}`;
         const safeFilePath = path.join(pilotUploadsDir, safeFileName);
         fs.writeFileSync(safeFilePath, req.file.buffer);
+        const fileBase64 = req.file.buffer.toString('base64');
 
         // Generate verified verification token
         const verificationToken = `PV_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
@@ -8061,8 +8064,8 @@ app.post('/api/pilot/pre-verify', pilotAdmitCardUpload.single('admit_card'), asy
         await new Promise((resolve, reject) => {
             db.run(
                 `INSERT INTO pilot_admit_cards 
-                    (doc_identifier_hash, raw_identifier, candidate_name, candidate_phone, candidate_email, file_name, file_path, file_type, status, hold_order_id, created_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'VERIFIED', ?, CURRENT_TIMESTAMP)
+                    (doc_identifier_hash, raw_identifier, candidate_name, candidate_phone, candidate_email, file_name, file_path, file_type, file_data, status, hold_order_id, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'VERIFIED', ?, CURRENT_TIMESTAMP)
                  ON CONFLICT(doc_identifier_hash) DO UPDATE SET
                     candidate_name = excluded.candidate_name,
                     candidate_phone = excluded.candidate_phone,
@@ -8070,17 +8073,18 @@ app.post('/api/pilot/pre-verify', pilotAdmitCardUpload.single('admit_card'), asy
                     file_name = excluded.file_name,
                     file_path = excluded.file_path,
                     file_type = excluded.file_type,
+                    file_data = excluded.file_data,
                     status = 'VERIFIED',
                     hold_order_id = excluded.hold_order_id,
                     created_at = CURRENT_TIMESTAMP`,
-                [docHash, rawIdentifier, name.trim(), phone.trim(), email.trim(), safeFileName, safeFilePath, req.file.mimetype, verificationToken],
+                [docHash, rawIdentifier, name.trim(), phone.trim(), email.trim(), safeFileName, safeFilePath, req.file.mimetype, fileBase64, verificationToken],
                 (insErr) => {
                     if (insErr) {
                         db.run(
                             `INSERT OR REPLACE INTO pilot_admit_cards 
-                                (doc_identifier_hash, raw_identifier, candidate_name, candidate_phone, candidate_email, file_name, file_path, file_type, status, hold_order_id, created_at)
-                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'VERIFIED', ?, CURRENT_TIMESTAMP)`,
-                            [docHash, rawIdentifier, name.trim(), phone.trim(), email.trim(), safeFileName, safeFilePath, req.file.mimetype, verificationToken],
+                                (doc_identifier_hash, raw_identifier, candidate_name, candidate_phone, candidate_email, file_name, file_path, file_type, file_data, status, hold_order_id, created_at)
+                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'VERIFIED', ?, CURRENT_TIMESTAMP)`,
+                            [docHash, rawIdentifier, name.trim(), phone.trim(), email.trim(), safeFileName, safeFilePath, req.file.mimetype, fileBase64, verificationToken],
                             (rErr) => {
                                 if (rErr) return reject(rErr);
                                 resolve();
@@ -8518,12 +8522,14 @@ app.post('/api/pilot/verify-and-hold', pilotAdmitCardUpload.single('admit_card')
             isPilotBooking: true
         }));
 
+        const fileBase64 = req.file.buffer.toString('base64');
+
         // Insert or update admit card record with status = 'HELD'
         await new Promise((resolve, reject) => {
             db.run(
                 `INSERT INTO pilot_admit_cards 
-                    (doc_identifier_hash, raw_identifier, candidate_name, candidate_phone, candidate_email, file_name, file_path, file_type, status, hold_order_id, created_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'HELD', ?, CURRENT_TIMESTAMP)
+                    (doc_identifier_hash, raw_identifier, candidate_name, candidate_phone, candidate_email, file_name, file_path, file_type, file_data, status, hold_order_id, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'HELD', ?, CURRENT_TIMESTAMP)
                  ON CONFLICT(doc_identifier_hash) DO UPDATE SET
                     candidate_name = excluded.candidate_name,
                     candidate_phone = excluded.candidate_phone,
@@ -8531,18 +8537,19 @@ app.post('/api/pilot/verify-and-hold', pilotAdmitCardUpload.single('admit_card')
                     file_name = excluded.file_name,
                     file_path = excluded.file_path,
                     file_type = excluded.file_type,
+                    file_data = excluded.file_data,
                     status = 'HELD',
                     hold_order_id = excluded.hold_order_id,
                     created_at = CURRENT_TIMESTAMP`,
-                [docHash, rawIdentifier, name.trim(), phone.trim(), email.trim(), safeFileName, safeFilePath, req.file.mimetype, holdTxnId],
+                [docHash, rawIdentifier, name.trim(), phone.trim(), email.trim(), safeFileName, safeFilePath, req.file.mimetype, fileBase64, holdTxnId],
                 (insErr) => {
                     if (insErr) {
                         // SQLite fallback without ON CONFLICT
                         db.run(
                             `INSERT OR REPLACE INTO pilot_admit_cards 
-                                (doc_identifier_hash, raw_identifier, candidate_name, candidate_phone, candidate_email, file_name, file_path, file_type, status, hold_order_id, created_at)
-                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'HELD', ?, CURRENT_TIMESTAMP)`,
-                            [docHash, rawIdentifier, name.trim(), phone.trim(), email.trim(), safeFileName, safeFilePath, req.file.mimetype, holdTxnId],
+                                (doc_identifier_hash, raw_identifier, candidate_name, candidate_phone, candidate_email, file_name, file_path, file_type, file_data, status, hold_order_id, created_at)
+                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'HELD', ?, CURRENT_TIMESTAMP)`,
+                            [docHash, rawIdentifier, name.trim(), phone.trim(), email.trim(), safeFileName, safeFilePath, req.file.mimetype, fileBase64, holdTxnId],
                             (rErr) => {
                                 if (rErr) return reject(rErr);
                                 resolve();
@@ -8832,24 +8839,29 @@ app.get('/api/admin/pilot/bookings', verifyToken, (req, res) => {
     });
 });
 
-// 7. Admin Secure View of Admit Card File (Authorized staff only, stream private file)
+// 7. Admin Secure View of Admit Card File (Authorized staff only, serve from DB or private file)
 app.get('/api/admin/pilot/admit-card/:id', verifyToken, (req, res) => {
     const cardId = req.params.id;
-    db.get("SELECT file_path, file_type, file_name, raw_identifier FROM pilot_admit_cards WHERE id = ?", [cardId], (err, row) => {
-        if (err || !row || !row.file_path) {
+    db.get("SELECT file_path, file_type, file_name, raw_identifier, file_data FROM pilot_admit_cards WHERE id = ?", [cardId], (err, row) => {
+        if (err || !row) {
             return res.status(404).json({ error: 'Admit card document not found' });
-        }
-
-        if (!fs.existsSync(row.file_path)) {
-            return res.status(404).json({ error: 'File on disk not found' });
         }
 
         res.setHeader('Content-Type', row.file_type || 'application/pdf');
         res.setHeader('Content-Disposition', `inline; filename="pilot_admit_card_${row.raw_identifier || cardId}${path.extname(row.file_name || '')}"`);
         res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
 
-        const stream = fs.createReadStream(row.file_path);
-        stream.pipe(res);
+        if (row.file_data) {
+            const buf = Buffer.from(row.file_data, 'base64');
+            return res.send(buf);
+        }
+
+        if (row.file_path && fs.existsSync(row.file_path)) {
+            const stream = fs.createReadStream(row.file_path);
+            return stream.pipe(res);
+        }
+
+        return res.status(404).json({ error: 'File on disk not found (uploaded before persistent DB storage was enabled)' });
     });
 });
 
