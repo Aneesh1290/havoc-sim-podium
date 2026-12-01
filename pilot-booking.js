@@ -1085,10 +1085,66 @@ async function renderPdfFirstPageToPngFile(pdfFile) {
     return new File([blob], pdfFile.name.replace(/\.pdf$/i, '.png'), { type: 'image/png' });
 }
 
-    // Set UI to loading state
+    // Set UI to loading state with animated progress bar
     verifyBtn.disabled = true;
-    verifyBtn.innerHTML = `<span>⏳</span> Verifying Admit Card & Quota...`;
+    verifyBtn.innerHTML = `<span>⏳</span> Verifying Admit Card... <span id="verifyBtnPct">0%</span>`;
     clearAlert();
+
+    let progressWrap = document.getElementById('verifyProgressWrap');
+    if (!progressWrap) {
+        progressWrap = document.createElement('div');
+        progressWrap.id = 'verifyProgressWrap';
+        progressWrap.style.cssText = 'margin-top: 12px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px;';
+        progressWrap.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; font-weight:700; color:#334155; margin-bottom:6px;">
+                <span id="verifyProgressLabel">Uploading admit card...</span>
+                <span id="verifyProgressPct" style="color:#e11d24; font-weight:800;">0%</span>
+            </div>
+            <div style="width:100%; height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+                <div id="verifyProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, #e11d24, #f97316); border-radius:999px; transition:width 0.35s ease;"></div>
+            </div>
+        `;
+        verifyBtn.parentNode.insertBefore(progressWrap, verifyBtn.nextSibling);
+    }
+    progressWrap.style.display = 'block';
+
+    const setVerifyProgress = (pct, label) => {
+        const bar = document.getElementById('verifyProgressBar');
+        const pctEl = document.getElementById('verifyProgressPct');
+        const btnPctEl = document.getElementById('verifyBtnPct');
+        const lblEl = document.getElementById('verifyProgressLabel');
+        if (bar) bar.style.width = `${pct}%`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (btnPctEl) btnPctEl.textContent = `${pct}%`;
+        if (lblEl && label) lblEl.textContent = label;
+    };
+
+    let currentPct = 10;
+    setVerifyProgress(10, 'Uploading admit card...');
+    const progressTimer = setInterval(() => {
+        if (currentPct < 35) {
+            currentPct += 5;
+            setVerifyProgress(currentPct, 'Uploading admit card...');
+        } else if (currentPct < 70) {
+            currentPct += 4;
+            setVerifyProgress(currentPct, 'Scanning DGCA admit card details...');
+        } else if (currentPct < 92) {
+            currentPct += 2;
+            setVerifyProgress(currentPct, 'Verifying roll number & remaining quota...');
+        }
+    }, 350);
+
+    const stopVerifyProgress = (isSuccess) => {
+        clearInterval(progressTimer);
+        if (isSuccess) {
+            setVerifyProgress(100, 'Verified!');
+            setTimeout(() => {
+                if (progressWrap) progressWrap.style.display = 'none';
+            }, 600);
+        } else {
+            if (progressWrap) progressWrap.style.display = 'none';
+        }
+    };
 
     try {
         const formData = new FormData();
@@ -1107,7 +1163,8 @@ async function renderPdfFirstPageToPngFile(pdfFile) {
         // Automatic fallback for scanned/image-only PDFs: render page 1 to PNG in browser and retry
         const isPdfUpload = selectedAdmitCardFile.type === 'application/pdf' || /\.pdf$/i.test(selectedAdmitCardFile.name || '');
         if ((!res.ok || !data.success) && isPdfUpload && data.error && /scanned|image-only/i.test(data.error)) {
-            verifyBtn.innerHTML = `<span>⏳</span> Converting scanned PDF & verifying...`;
+            setVerifyProgress(55, 'Converting scanned PDF to image...');
+            verifyBtn.innerHTML = `<span>⏳</span> Converting scanned PDF... <span id="verifyBtnPct">55%</span>`;
             try {
                 const pngFile = await renderPdfFirstPageToPngFile(selectedAdmitCardFile);
                 const retryForm = new FormData();
@@ -1127,12 +1184,14 @@ async function renderPdfFirstPageToPngFile(pdfFile) {
         }
 
         if (!res.ok || !data.success) {
+            stopVerifyProgress(false);
             showAlert(data.error || 'Admit card verification failed. Please ensure your card is readable and official.', 'error');
             verifyBtn.disabled = false;
             verifyBtn.innerHTML = `Verify Admit Card & Check Available Slots →`;
             return;
         }
 
+        stopVerifyProgress(true);
         // Store verified pilot state
         verifiedPilot = data;
 
