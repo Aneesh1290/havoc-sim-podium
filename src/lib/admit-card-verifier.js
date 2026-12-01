@@ -95,9 +95,17 @@ function extractAsciiStrings(buffer) {
 async function extractPdfText(buffer) {
     if (pdfParse) {
         try {
-            const data = await pdfParse(buffer);
-            if (data && data.text && data.text.trim().length > 10) {
-                return data.text;
+            if (typeof pdfParse === 'function') {
+                const data = await pdfParse(buffer);
+                if (data && data.text && data.text.trim().length > 10) {
+                    return data.text;
+                }
+            } else if (pdfParse.PDFParse) {
+                const parser = new pdfParse.PDFParse({ data: buffer });
+                const data = await parser.getText();
+                if (data && data.text && data.text.trim().length > 10) {
+                    return data.text;
+                }
             }
         } catch (err) {
             console.warn('[AdmitCardVerifier] pdf-parse error, falling back:', err.message);
