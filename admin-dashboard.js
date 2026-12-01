@@ -9338,14 +9338,21 @@ function renderPilotBookingsTable(bookings) {
         }
 
         // Document button
-        let docBtnHtml = '<span style="color: var(--muted); font-size: 0.8rem;">No file</span>';
+        let docBtnHtml = `<div style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">`;
         if (b.has_document) {
-            docBtnHtml = `
+            docBtnHtml += `
                 <button type="button" onclick="viewPilotAdmitCard(${b.admit_card_id})" class="btn" style="background: rgba(59,130,246,0.12); color: #3B82F6; border: 1px solid rgba(59,130,246,0.3); font-size: 0.8rem; font-weight: 700; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
                     📄 View Card
                 </button>
             `;
+        } else {
+            docBtnHtml += `<span style="color: var(--muted); font-size: 0.8rem;">No file</span>`;
         }
+        docBtnHtml += `
+            <button type="button" onclick="uploadPilotAdmitCard(${b.admit_card_id})" title="Upload or replace admit card file" class="btn" style="background: rgba(16,185,129,0.12); color: #10B981; border: 1px solid rgba(16,185,129,0.3); font-size: 0.78rem; font-weight: 700; padding: 0.4rem 0.7rem; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                ⬆️ Upload
+            </button>
+        </div>`;
 
         // Actions: Cancel suspicious reservation & Delete Record
         let actionBtnHtml = '<div style="display: flex; gap: 6px; justify-content: flex-end; align-items: center;">';
@@ -9403,6 +9410,38 @@ function filterPilotBookingsTable() {
 }
 
 // 4. View Pilot Admit Card (Privately streams authenticated file)
+window.uploadPilotAdmitCard = function(cardId) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*,application/pdf';
+    input.onchange = async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('admit_card', file);
+
+        try {
+            const token = localStorage.getItem('admin_token') || '';
+            const res = await fetch(`/api/admin/pilot/admit-card/${cardId}/upload`, {
+                method: 'POST',
+                headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+                body: formData
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.error || 'Upload failed');
+            }
+            alert('✓ Admit card uploaded and saved to database!');
+            if (typeof loadPilotBookings === 'function') loadPilotBookings();
+        } catch (err) {
+            console.error('Error uploading admit card:', err);
+            alert(err.message || 'Failed to upload admit card.');
+        }
+    };
+    input.click();
+};
+
 async function viewPilotAdmitCard(cardId) {
     const adminToken = localStorage.getItem('admin_token') || localStorage.getItem('havoc_admin_token') || sessionStorage.getItem('admin_token') || sessionStorage.getItem('havoc_admin_token');
     if (!adminToken) {

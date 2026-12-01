@@ -8865,6 +8865,32 @@ app.get('/api/admin/pilot/admit-card/:id', verifyToken, (req, res) => {
     });
 });
 
+// 7b. Admin Upload / Replace Admit Card File (stores directly in PostgreSQL file_data)
+app.post('/api/admin/pilot/admit-card/:id/upload', verifyToken, pilotAdmitCardUpload.single('admit_card'), (req, res) => {
+    const cardId = req.params.id;
+    if (!req.file) {
+        return res.status(400).json({ error: 'Please select an admit card image or PDF file.' });
+    }
+
+    const fileExt = path.extname(req.file.originalname) || (req.file.mimetype === 'application/pdf' ? '.pdf' : '.jpg');
+    const safeFileName = `pilot_${Date.now()}_${Math.floor(Math.random() * 10000)}${fileExt}`;
+    const safeFilePath = path.join(pilotUploadsDir, safeFileName);
+    try { fs.writeFileSync(safeFilePath, req.file.buffer); } catch (e) { }
+    const fileBase64 = req.file.buffer.toString('base64');
+
+    db.run(
+        `UPDATE pilot_admit_cards SET file_name = ?, file_path = ?, file_type = ?, file_data = ? WHERE id = ?`,
+        [safeFileName, safeFilePath, req.file.mimetype, fileBase64, cardId],
+        function (err) {
+            if (err) {
+                console.error('Error uploading admit card:', err);
+                return res.status(500).json({ error: 'Database error saving admit card.' });
+            }
+            res.json({ success: true, message: 'Admit card uploaded and saved to database.' });
+        }
+    );
+});
+
 // 8. Admin Cancel Suspicious Reservation (Releases slots, marks card SUSPICIOUS_CANCELLED to prevent reuse)
 app.post('/api/admin/pilot/cancel', verifyToken, (req, res) => {
     const { admit_card_id, reason } = req.body;
