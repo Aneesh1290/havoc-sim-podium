@@ -122,33 +122,67 @@ async function extractPdfText(buffer) {
  * Pass 1: Raw image recognition
  * Pass 2: Upscaled (2x-2.5x), greyscaled, normalized, high-contrast enhanced image (salvages blurry/low-res photos)
  */
+let cachedTesseractWorker = null;
+let workerInitPromise = null;
+
+async function getTesseractWorker() {
+    if (cachedTesseractWorker) return cachedTesseractWorker;
+    if (!workerInitPromise) {
+        workerInitPromise = Tesseract.createWorker('eng').then(w => {
+            cachedTesseractWorker = w;
+            return w;
+        }).catch(err => {
+            workerInitPromise = null;
+            throw err;
+        });
+    }
+    return workerInitPromise;
+}
+
+/**
+ * Extract text from Image buffer using a persistent Tesseract worker.
+ * Only runs Pass 2 (Jimp enhancement) if Pass 1 did not yield a clear DGCA/Roll Number match.
+ */
 async function extractImageTextWithEnhancement(imageBuffer) {
     let combinedText = '';
 
-    // Pass 1: standard OCR
+    // Pass 1: standard OCR with persistent worker
     try {
-        const res1 = await Tesseract.recognize(imageBuffer, 'eng');
+        const worker = await getTesseractWorker();
+        const res1 = await worker.recognize(imageBuffer);
         if (res1 && res1.data && res1.data.text) {
             combinedText += '\n' + res1.data.text;
         }
     } catch (e1) {
         console.warn('[AdmitCardVerifier] Standard OCR pass failed:', e1.message);
+        cachedTesseractWorker = null;
+        workerInitPromise = null;
     }
 
-    // Pass 2: Enhanced image via Jimp (upscaling, greyscale, contrast, normalize)
+    // Fast-path: if Pass 1 already extracted DGCA keywords and a roll number, skip slow Pass 2
+    const lower1 = combinedText.toLowerCase();
+    const hasKeywords1 = lower1.includes('dgca') || lower1.includes('civil aviation') || lower1.includes('admit card') || lower1.includes('pilot');
+    const hasRoll1 = /\b\d{6,10}\b/.test(combinedText);
+    if (hasKeywords1 && hasRoll1) {
+        return combinedText;
+    }
+
+    // Pass 2: Enhanced image via Jimp (only when Pass 1 was blurry/incomplete)
     if (Jimp) {
         try {
             const img = await Jimp.read(imageBuffer);
             const origW = img.bitmap.width;
-            // Scale up if width is under 1800px to sharpen blurry characters
-            const scaleFactor = origW < 1200 ? 2.5 : (origW < 1800 ? 1.8 : 1.2);
-            img.resize({ w: Math.round(origW * scaleFactor) });
+            const scaleFactor = origW < 1200 ? 2.0 : (origW < 1800 ? 1.5 : 1.0);
+            if (scaleFactor > 1.0) {
+                img.resize({ w: Math.round(origW * scaleFactor) });
+            }
             img.greyscale();
             img.contrast(0.25);
             img.normalize();
 
             const enhancedBuf = await img.getBuffer('image/png');
-            const res2 = await Tesseract.recognize(enhancedBuf, 'eng');
+            const worker = await getTesseractWorker();
+            const res2 = await worker.recognize(enhancedBuf);
             if (res2 && res2.data && res2.data.text) {
                 combinedText += '\n' + res2.data.text;
             }
