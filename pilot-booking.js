@@ -1071,7 +1071,7 @@ async function renderPdfFirstPageToPngFile(pdfFile) {
     }
 
     const arrayBuffer = await pdfFile.arrayBuffer();
-    const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true }).promise;
     const page = await pdf.getPage(1);
     const viewport = page.getViewport({ scale: 2.0 });
 
