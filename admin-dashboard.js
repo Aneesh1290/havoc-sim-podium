@@ -2861,7 +2861,22 @@ window.editInstructor = function(inst) {
     const usernameInput = document.getElementById('instructorUsername');
     if (usernameInput) usernameInput.value = inst.username || '';
     document.getElementById('instructorEmail').value = inst.email || '';
-    document.getElementById('instructorPhone').value = inst.phone || '';
+    const rawInstPhone = (inst.phone || '').trim();
+    const codeSelect = document.getElementById('instructorCountryCode');
+    let parsedDial = '+91';
+    let parsedDigits = rawInstPhone.replace(/\D/g, '');
+    if (rawInstPhone.startsWith('+') && codeSelect) {
+        const matchedOpt = Array.from(codeSelect.options).find(o => rawInstPhone.startsWith(o.value));
+        if (matchedOpt) {
+            parsedDial = matchedOpt.value;
+            parsedDigits = rawInstPhone.slice(matchedOpt.value.length).replace(/\D/g, '');
+        }
+    }
+    if (codeSelect) codeSelect.value = parsedDial;
+    document.getElementById('instructorPhone').value = parsedDigits;
+    if (typeof window.setupAdminPhoneValidation === 'function') {
+        window.setupAdminPhoneValidation('instructorPhone', 'instructorCountryCode');
+    }
     const pwInput = document.getElementById('instructorPassword');
     if (pwInput) pwInput.value = '';
     const instTypeSelect = document.getElementById('instructorSimulatorType');
@@ -2944,7 +2959,16 @@ if (instructorForm) {
         const usernameVal = document.getElementById('instructorUsername')?.value.trim();
         if (usernameVal) formData.append('username', usernameVal);
         formData.append('email', document.getElementById('instructorEmail').value);
-        formData.append('phone', document.getElementById('instructorPhone').value);
+        const instCode = document.getElementById('instructorCountryCode')?.value || '+91';
+        const instPhoneDigits = (document.getElementById('instructorPhone').value || '').replace(/\D/g, '');
+        if (typeof window.getAdminPhoneRule === 'function') {
+            const rule = window.getAdminPhoneRule(instCode);
+            if (!rule.pattern.test(instPhoneDigits)) {
+                alert(`Please enter a valid phone number for ${instCode} (${rule.desc}).`);
+                return;
+            }
+        }
+        formData.append('phone', `${instCode} ${instPhoneDigits}`);
         formData.append('simulator_type', document.getElementById('instructorSimulatorType').value);
         formData.append('age', document.getElementById('instructorAge').value);
         formData.append('role', document.getElementById('instructorRole').value);

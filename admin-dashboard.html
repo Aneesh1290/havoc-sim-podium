@@ -2196,8 +2196,19 @@
                         </div>
                         <div class="field">
                             <label>Phone *</label>
-                            <div class="input-wrap">
-                                <input type="text" id="instructorPhone" placeholder="+91 9876543210" required>
+                            <div class="input-wrap" style="display: flex; gap: 6px; align-items: stretch;">
+                                <select id="instructorCountryCode" style="width: 92px; flex-shrink: 0; padding: 0.65rem 0.35rem; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-weight: 600;">
+                                    <option value="+91">IN +91</option>
+                                    <option value="+1">US +1</option>
+                                    <option value="+44">UK +44</option>
+                                    <option value="+971">AE +971</option>
+                                    <option value="+65">SG +65</option>
+                                    <option value="+61">AU +61</option>
+                                    <option value="+966">SA +966</option>
+                                    <option value="+974">QA +974</option>
+                                    <option value="+968">OM +968</option>
+                                </select>
+                                <input type="tel" id="instructorPhone" placeholder="9876543210" maxlength="10" required style="flex: 1; min-width: 0;">
                             </div>
                         </div>
                     </div>
