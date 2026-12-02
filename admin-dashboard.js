@@ -8331,6 +8331,10 @@ window.openUpgradeBookingModal = async function(bookingId) {
         p2Input.value = '';
     }
 
+    // Reset complimentary checkbox
+    const compCheck = document.getElementById('upgComplimentaryCheck');
+    if (compCheck) compCheck.checked = false;
+
     // Recalculate price diff
     recalculateUpgradeDiff();
 
@@ -8346,13 +8350,18 @@ window.recalculateUpgradeDiff = function(manualPriceEdit = false) {
     const p2Box = document.getElementById('upgP2FieldBox');
     const priceInput = document.getElementById('upgTargetPriceInput');
     const diffDisplay = document.getElementById('upgPriceDiffDisplay');
+    const isComplimentary = document.getElementById('upgComplimentaryCheck')?.checked || false;
 
     const is2P = playersSelect.value === '2';
     if (p2Box) p2Box.style.display = is2P ? 'block' : 'none';
 
+    const originalPrice = window._upgradeBookingState.originalPrice;
     let targetTotal = parseFloat(priceInput.value) || 0;
 
-    if (!manualPriceEdit) {
+    if (isComplimentary) {
+        targetTotal = originalPrice;
+        priceInput.value = targetTotal.toFixed(2);
+    } else if (!manualPriceEdit) {
         const selectedOpt = select.options[select.selectedIndex];
         if (selectedOpt) {
             const soloPrice = parseFloat(selectedOpt.dataset.price) || 0;
@@ -8362,13 +8371,15 @@ window.recalculateUpgradeDiff = function(manualPriceEdit = false) {
         }
     }
 
-    const originalPrice = window._upgradeBookingState.originalPrice;
     const diff = targetTotal - originalPrice;
 
     window._upgradeBookingState.targetPrice = targetTotal;
     window._upgradeBookingState.priceDifference = diff;
 
-    if (diff > 0) {
+    if (isComplimentary) {
+        diffDisplay.textContent = `₹0.00 (Complimentary)`;
+        diffDisplay.style.color = '#10B981';
+    } else if (diff > 0) {
         diffDisplay.textContent = `+₹${diff.toFixed(2)}`;
         diffDisplay.style.color = 'var(--gold)';
     } else if (diff === 0) {
