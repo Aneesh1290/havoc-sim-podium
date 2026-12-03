@@ -9064,5 +9064,22 @@ app.listen(PORT, () => {
             });
         }
     });
+
+    // One-time restore: Bobby Sabharwal's missing 2nd slot (Race Sim GT, Dec 3 (Thu), 09:30 PM - 10:00 PM)
+    db.all("SELECT * FROM bookings WHERE icici_txn_id = '4000005063891' ORDER BY id ASC", [], (bErr, bRows) => {
+        if (!bErr && bRows && bRows.length === 1) {
+            const first = bRows[0];
+            const baseOid = String(first.order_id || '').replace(/_\d+$/, '');
+            const secondOid = `${baseOid}_1`;
+            db.run(
+                `INSERT INTO bookings (order_id, name, email, phone, item_name, price, amount_due, booking_date, booking_time, status, players, whatsapp_consent, applied_coupon, icici_txn_id, reschedule_count)
+                 VALUES (?, ?, ?, ?, 'Race Sim GT', 295.00, 118.00, 'Dec 3 (Thu)', '09:30 PM - 10:00 PM', 'PAID', 1, 1, 'HAVOCSIM50', '4000005063891', 1)`,
+                [secondOid, first.name, first.email, first.phone],
+                (insErr) => {
+                    if (!insErr) console.log(`[Order Restore] Restored Bobby Sabharwal's Race Sim GT slot (${secondOid})`);
+                }
+            );
+        }
+    });
 });
 
