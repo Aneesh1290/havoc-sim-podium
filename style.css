@@ -268,7 +268,7 @@ a {
 
 .navbar {
     position: relative;
-    z-index: 50;
+    z-index: 1000;
     background: rgba(255, 255, 255, 0.90);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
