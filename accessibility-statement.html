@@ -11,25 +11,31 @@
     <link rel="icon" type="image/png" href="havoc_logo.png">
 </head>
 <body>
-    <header class="navbar" style="background: rgba(10, 10, 10, 0.95); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,0.05);">
-        <div class="nav-container">
-            <a href="/" class="logo">
-                <img src="havoc_logo.png" alt="Havoc Logo" class="logo-icon">
-                <div class="logo-text">
-                    <div class="logo-main">HAVOC</div>
-                    <div class="logo-sub">SIM PODIUM</div>
-                    <div class="logo-unit-text" style="margin-top: 2px; display: block;">A Unit of Havoc Hobby Center Pvt. Ltd</div>
-                </div>
+    <header class="navbar">
+        <div class="nav-container" style="max-width: 1280px; margin: 0 auto; padding: 16px 32px; display: flex; align-items: center; justify-content: space-between;">
+            <a href="/" class="logo" style="display: flex; align-items: center; flex-shrink: 0; margin-right: 16px; text-decoration: none;">
+                <img src="logo.jpg" alt="Havoc Sim Podium" style="height: 112px; width: auto; object-fit: contain; display: block;">
             </a>
-            <nav class="nav-links">
-                <a href="/">HOME</a>
-                <a href="index.html#simulators">SIMULATORS</a>
-                <a href="index.html#about">ABOUT</a>
-                <a href="index.html#contact">CONTACT</a>
-                <a href="/book" class="cta-button nav-cta">BOOK NOW &rarr;</a>
+
+            <nav class="nav-links" style="display: flex; align-items: center; gap: 40px; font-size: 17px; font-weight: 700; color: #374151;">
+                <a href="/">Home</a>
+                <a href="index.html#simulators">Simulators</a>
+                <a href="index.html#about">About</a>
+                <a href="/team">Our Team</a>
+                <a href="index.html#contact">Contact</a>
+                <a href="/book" title="Cart" style="display: inline-flex; align-items: center; padding: 8px;">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                </a>
+                <a href="/book" class="cta-button nav-cta" style="border-radius: 9999px; padding: 14px 32px; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;">Book Now &rarr;</a>
             </nav>
+
             <a href="/book" class="btn btn-primary" style="display: none;">BOOK NOW &rarr;</a>
-            <button class="hamburger-menu"><span></span><span></span><span></span></button>
+
+            <button class="hamburger-menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
         </div>
     </header>
 
