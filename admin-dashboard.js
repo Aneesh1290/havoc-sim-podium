@@ -5947,6 +5947,21 @@ window.lookupCustomerBookings = async () => {
         });
 
         previewHtml += `</div>`;
+
+        const totalCheckInDue = (window._deskLookupBookings || []).reduce((s, b) => s + (parseFloat(b.amount_due) || 0), 0);
+        if (totalCheckInDue > 0.01) {
+            previewHtml += `
+                <div style="margin-top: 10px; padding: 10px; border-radius: 8px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.35); display: flex; flex-direction: column; gap: 8px;">
+                    <div style="font-size: 0.78rem; color: #fca5a5; font-weight: 700;">
+                        ⚠️ Balance Due: ₹${totalCheckInDue.toFixed(2)} must be paid before check-in.
+                    </div>
+                    <button type="button" id="btnSendCheckInPayLink" onclick="sendCheckInDuePaymentLink(${totalCheckInDue.toFixed(2)})" style="width: 100%; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: none; padding: 0.65rem 1rem; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                        <span>🔗</span> Send Payment Link (₹${totalCheckInDue.toFixed(2)})
+                    </button>
+                </div>
+            `;
+        }
+
         resultDiv.innerHTML = previewHtml;
         resultDiv.style.display = 'block';
 
@@ -5961,6 +5976,63 @@ window.lookupCustomerBookings = async () => {
     } finally {
         btn.innerHTML = origText;
         btn.disabled = false;
+    }
+};
+
+window.sendCheckInDuePaymentLink = async (amountDue) => {
+    const bookings = window._deskLookupBookings || [];
+    if (!bookings.length || !amountDue || parseFloat(amountDue) <= 0) return;
+
+    const first = bookings[0];
+    const customerName = first.name || 'Customer';
+    const customerPhone = first.phone || document.getElementById('deskCustomerPhone')?.value || '';
+    const customerEmail = first.email || '';
+    const orderIds = bookings.map(b => b.order_id).filter(Boolean);
+    const numAmount = parseFloat(amountDue);
+
+    if (!confirm(`Send payment link of ₹${numAmount.toFixed(2)} to ${customerName} (${customerPhone})?`)) return;
+
+    const btn = document.getElementById('btnSendCheckInPayLink');
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳</span> Sending Link...';
+    }
+
+    try {
+        const res = await fetchAuth('/api/admin/payment-links', {
+            method: 'POST',
+            body: JSON.stringify({
+                amount: numAmount,
+                customer_name: customerName,
+                customer_phone: customerPhone,
+                customer_email: customerEmail,
+                description: `Balance due at check-in`,
+                order_ids: orderIds
+            })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to create payment link');
+
+        if (navigator.clipboard && data.pay_url) {
+            navigator.clipboard.writeText(data.pay_url).catch(() => {});
+        }
+        if (data.wa_sent) {
+            alert(`✓ Payment link of ₹${numAmount.toFixed(2)} sent to ${customerPhone} via WhatsApp!\n\nLink (copied):\n${data.pay_url}`);
+        } else if (data.wa_me_url) {
+            if (confirm(`✓ Payment link created (copied):\n${data.pay_url}\n\nOpen WhatsApp Web to send it now?`)) {
+                window.open(data.wa_me_url, '_blank');
+            }
+        } else {
+            alert(`✓ Payment link created (copied):\n${data.pay_url}`);
+        }
+    } catch (err) {
+        alert(err.message || 'Failed to send payment link.');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
     }
 };
 
