@@ -5854,11 +5854,13 @@ window.lookupCustomerBookings = async () => {
         `;
 
         data.bookings.forEach(b => {
+            const itemDue = parseFloat(b.amount_due) || 0;
+            const hasDue = itemDue > 0.01;
             const isPaid = (b.status === 'PAID' || b.status === 'CASH');
             const isFulfilled = (b.status === 'ATTENDED');
-            const badgeBg = isFulfilled ? '#10B981' : (isPaid ? '#e5b869' : '#ef4444');
-            const badgeColor = isPaid ? '#000' : '#fff';
-            const statusText = isFulfilled ? 'FULFILLED' : (isPaid ? 'PAID' : 'UNPAID');
+            const badgeBg = hasDue ? '#ef4444' : (isFulfilled ? '#10B981' : (isPaid ? '#e5b869' : '#ef4444'));
+            const badgeColor = (!hasDue && isPaid) ? '#000' : '#fff';
+            const statusText = hasDue ? `DUE ₹${itemDue.toFixed(2)}` : (isFulfilled ? 'FULFILLED' : (isPaid ? 'PAID' : 'UNPAID'));
 
             previewHtml += `
                 <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
