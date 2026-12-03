@@ -163,9 +163,15 @@ async function confirmOrder(db, paymentData, helpers) {
                                     const linkedOrders = updatedPl.order_ids.split(',').map((s) => s.trim()).filter(Boolean);
                                     if (linkedOrders.length > 0) {
                                         const placeholders = linkedOrders.map(() => '?').join(',');
+                                        const payEntry = JSON.stringify([{
+                                            txn_id: txnID || linkId,
+                                            amount: parseFloat(updatedPl.amount) || 0,
+                                            method: 'PAYMENT_LINK',
+                                            paid_at: new Date().toISOString()
+                                        }]);
                                         db.run(
-                                            `UPDATE bookings SET status = CASE WHEN status = 'PENDING' THEN 'ATTENDED' ELSE status END, amount_due = 0, payment_ref = ?, icici_txn_id = ?, icici_merchant_txn = ? WHERE order_id IN (${placeholders})`,
-                                            [txnID || linkId, txnID, baseOrderId, ...linkedOrders],
+                                            `UPDATE bookings SET status = CASE WHEN status = 'PENDING' THEN 'ATTENDED' ELSE status END, amount_due = 0, payment_ref = ?, icici_txn_id = ?, icici_merchant_txn = ?, payment_history = ? WHERE order_id IN (${placeholders})`,
+                                            [txnID || linkId, txnID, baseOrderId, payEntry, ...linkedOrders],
                                             () => {
                                                 db.run(
                                                     `UPDATE simulator_slot_locks SET status = CASE WHEN status = 'PENDING' THEN 'ATTENDED' ELSE status END WHERE source_order_id IN (${placeholders})`,

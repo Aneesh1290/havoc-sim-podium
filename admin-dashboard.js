@@ -1204,6 +1204,20 @@ window.openOrderDetails = (baseOrderId) => {
                     <span style="color: var(--gold); font-size: 0.8rem;">Gateway Txn ID (ICICI)</span>
                     <span style="font-family: monospace; font-size: 0.8rem; color: #fff; user-select: all;">${order.icici_txn_id || items.find(i => i.icici_txn_id)?.icici_txn_id}</span>
                 </div>` : ''}
+                ${(() => {
+                    const rawHist = items.find(i => i.payment_history && i.payment_history !== '[]')?.payment_history;
+                    if (!rawHist) return '';
+                    try {
+                        const txns = JSON.parse(rawHist);
+                        if (!Array.isArray(txns) || txns.length === 0) return '';
+                        return txns.map(t => `
+                            <div class="od-summary-row" style="margin-top: 0.4rem; font-size: 0.78rem; color: #94a3b8;">
+                                <span>💳 Txn: <strong style="font-family: monospace; color: #10b981;">${escapeHtml(t.txn_id || '')}</strong></span>
+                                <span style="font-weight: 700; color: #10b981;">₹${(parseFloat(t.amount) || 0).toFixed(2)}</span>
+                            </div>
+                        `).join('');
+                    } catch (e) { return ''; }
+                })()}
                 ${(order.payment_ref || items.find(i => i.payment_ref)?.payment_ref) ? `
                 <div class="od-summary-row" style="margin-top: 0.5rem;">
                     <span style="color: #60a5fa; font-size: 0.8rem;">Desk Payment Ref / UTR</span>
