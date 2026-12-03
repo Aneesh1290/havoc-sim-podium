@@ -223,6 +223,16 @@
     </div>
 
     <script src="book.js?v=7"></script>
+    <script>
+        if (window.location.search.includes('cart=open')) {
+            window.addEventListener('DOMContentLoaded', () => {
+                setTimeout(() => {
+                    const d = document.getElementById('cartDrawer');
+                    if (d) d.classList.add('open');
+                }, 150);
+            });
+        }
+    </script>
 </body>
 
 </html>
