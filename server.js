@@ -328,6 +328,7 @@ safeAddColumn('bookings', 'applied_coupon', 'TEXT');
 safeAddColumn('bookings', 'reschedule_count', 'INTEGER DEFAULT 0');
 safeAddColumn('bookings', 'reschedule_history', "TEXT DEFAULT '[]'");
 safeAddColumn('bookings', 'amount_due', 'REAL DEFAULT 0');
+safeAddColumn('bookings', 'payment_transactions', "TEXT DEFAULT '[]'");
 safeAddColumn('bookings', 'payment_history', "TEXT DEFAULT '[]'");
 safeAddColumn('pilot_admit_cards', 'file_data', 'TEXT');
 safeAddColumn('coupons', 'allowed_simulators', 'TEXT');
@@ -383,6 +384,7 @@ if (db.isPostgres) {
     db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reschedule_count INTEGER DEFAULT 0", () => { });
     db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reschedule_history TEXT DEFAULT '[]'", () => { });
     db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS amount_due REAL DEFAULT 0", () => { });
+    db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_transactions TEXT DEFAULT '[]'", () => { });
     db.pool.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_history TEXT DEFAULT '[]'", () => { });
     db.pool.query("ALTER TABLE pilot_admit_cards ADD COLUMN IF NOT EXISTS file_data TEXT", () => { });
 } else {

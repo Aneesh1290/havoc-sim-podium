@@ -1202,8 +1202,28 @@ window.openOrderDetails = (baseOrderId) => {
                 ${(order.icici_txn_id || items.find(i => i.icici_txn_id)?.icici_txn_id) ? `
                 <div class="od-summary-row" style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed rgba(255,255,255,0.1);">
                     <span style="color: var(--gold); font-size: 0.8rem;">Gateway Txn ID (ICICI)</span>
-                    <span style="font-family: monospace; font-size: 0.8rem; color: #fff; user-select: all;">${order.icici_txn_id || items.find(i => i.icici_txn_id)?.icici_txn_id}</span>
+                    <span style="font-family: monospace; font-size: 0.8rem; color: #fff; user-select: all;">${order.icici_txn_id || items.find(i => i.icici_txn_id)?.icici_txn_id} <strong style="color:#10b981;">(₹${alreadyPaidAmount.toFixed(2)})</strong></span>
                 </div>` : ''}
+                ${(() => {
+                    try {
+                        const txns = [];
+                        items.forEach(it => {
+                            if (it.payment_transactions) {
+                                const parsed = JSON.parse(it.payment_transactions);
+                                if (Array.isArray(parsed)) parsed.forEach(t => {
+                                    if (t && t.txn_id && !txns.some(x => x.txn_id === t.txn_id)) txns.push(t);
+                                });
+                            }
+                        });
+                        if (txns.length === 0) return '';
+                        return txns.map(t => `
+                            <div class="od-summary-row" style="margin-top: 0.4rem;">
+                                <span style="color: #10b981; font-size: 0.78rem;">✓ ${escapeHtml(t.method || 'Payment')} Txn</span>
+                                <span style="font-family: monospace; font-size: 0.78rem; color: #fff; user-select: all;">${escapeHtml(t.txn_id)} <strong style="color:#10b981;">(₹${parseFloat(t.amount || 0).toFixed(2)})</strong></span>
+                            </div>
+                        `).join('');
+                    } catch (e) { return ''; }
+                })()}
                 ${(() => {
                     const rawHist = items.find(i => i.payment_history && i.payment_history !== '[]')?.payment_history;
                     if (!rawHist) return '';
