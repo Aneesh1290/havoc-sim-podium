@@ -267,8 +267,7 @@ a {
 }
 
 .navbar {
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 50;
     background: rgba(255, 255, 255, 0.90);
     backdrop-filter: blur(12px);
