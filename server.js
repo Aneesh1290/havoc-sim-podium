@@ -4158,7 +4158,7 @@ app.post('/api/admin/verify/lookup', verifyToken, (req, res) => {
     ];
 
     db.all(`
-        SELECT id, order_id, name, phone, email, item_name, price, booking_date, booking_time, status, instructor_id, players, player_two_name, created_at
+        SELECT id, order_id, name, phone, email, item_name, price, amount_due, booking_date, booking_time, status, instructor_id, players, player_two_name, created_at
         FROM bookings
         WHERE (phone = ? OR phone LIKE ? OR phone LIKE ? OR phone LIKE ? OR phone LIKE ?)
         ORDER BY created_at DESC, booking_date DESC, booking_time DESC
@@ -4350,7 +4350,7 @@ app.post('/api/admin/verify/confirm-otp', verifyToken, (req, res) => {
 
     // Fetch all bookings for this customer
     db.all(`
-        SELECT id, order_id, name, phone, email, item_name, price, booking_date, booking_time, status, instructor_id, players, player_two_name, created_at
+        SELECT id, order_id, name, phone, email, item_name, price, amount_due, booking_date, booking_time, status, instructor_id, players, player_two_name, created_at
         FROM bookings
         WHERE phone = ? OR phone LIKE ? OR phone LIKE ? OR phone LIKE ? OR phone LIKE ?
         ORDER BY created_at DESC, booking_date DESC, booking_time DESC
