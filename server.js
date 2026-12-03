@@ -9100,5 +9100,19 @@ app.listen(PORT, () => {
             );
         }
     });
+
+    // One-time restore: Rahul Somashekhar's missing pilot orders (#PAID_PILOT_167 & #PAID_PILOT_164)
+    [
+        { order_id: 'PAID_PILOT_167', date: 'Dec 3 (Thu)', time: '3PM-3:30PM' },
+        { order_id: 'PAID_PILOT_164', date: 'Dec 4 (Fri)', time: '2PM-2:30PM' }
+    ].forEach(p => {
+        db.run(
+            `INSERT INTO bookings (order_id, name, email, phone, item_name, price, amount_due, booking_date, booking_time, status, players, whatsapp_consent, applied_coupon, payment_ref)
+             VALUES (?, 'Rahul Somashekhar', 'rahul19work@gmail.com', '+919741830057', 'Flight Sim Pro (Airbus Edition)', 0, 0, ?, ?, 'PAID', 1, 1, 'HAVOCPILOT', 'PILOT_ADMIT_CARD:03850348')
+             ON CONFLICT DO NOTHING`,
+            [p.order_id, p.date, p.time],
+            () => console.log(`[Order Restore] Ensured ${p.order_id} (${p.date} ${p.time})`)
+        );
+    });
 });
 
