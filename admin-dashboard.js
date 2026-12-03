@@ -5927,21 +5927,29 @@ window.lookupCustomerBookings = async () => {
         data.bookings.forEach(b => {
             const itemDue = parseFloat(b.amount_due) || 0;
             const hasDue = itemDue > 0.01;
+            const isNoShow = (b.status === 'NO_SHOW');
             const isPaid = (b.status === 'PAID' || b.status === 'CASH');
             const isFulfilled = (b.status === 'ATTENDED');
-            const badgeBg = hasDue ? '#ef4444' : (isFulfilled ? '#10B981' : (isPaid ? '#e5b869' : '#ef4444'));
-            const badgeColor = (!hasDue && isPaid) ? '#000' : '#fff';
-            const statusText = hasDue ? `DUE ₹${itemDue.toFixed(2)}` : (isFulfilled ? 'FULFILLED' : (isPaid ? 'PAID' : 'UNPAID'));
+            const badgeBg = hasDue ? '#ef4444' : (isNoShow ? '#f97316' : (isFulfilled ? '#10B981' : (isPaid ? '#e5b869' : '#ef4444')));
+            const badgeColor = (!hasDue && !isNoShow && isPaid) ? '#000' : '#fff';
+            const statusText = hasDue ? `DUE ₹${itemDue.toFixed(2)}` : (isNoShow ? 'NO SHOW' : (isFulfilled ? 'FULFILLED' : (isPaid ? 'PAID' : 'UNPAID')));
 
             previewHtml += `
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); gap: 8px;">
                     <div>
                         <div style="color: #fff; font-weight: 700; font-size: 0.9rem;">🎮 ${b.item_name}</div>
                         <div style="color: var(--muted); font-size: 0.75rem; margin-top: 2px;">Slot: <strong style="color:#fff;">${b.booking_time}</strong></div>
                     </div>
-                    <span style="background: ${badgeBg}; color: ${badgeColor}; font-weight: 800; font-size: 0.75rem; padding: 4px 10px; border-radius: 6px;">
-                        ${statusText}
-                    </span>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        ${isNoShow ? `
+                            <button type="button" onclick="restoreNoShowForCheckIn(${b.id})" style="background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.45); color: #10B981; font-weight: 700; font-size: 0.72rem; padding: 4px 8px; border-radius: 6px; cursor: pointer;">
+                                ✓ Allow Check-In
+                            </button>
+                        ` : ''}
+                        <span style="background: ${badgeBg}; color: ${badgeColor}; font-weight: 800; font-size: 0.75rem; padding: 4px 10px; border-radius: 6px;">
+                            ${statusText}
+                        </span>
+                    </div>
                 </div>
             `;
         });
@@ -5976,6 +5984,26 @@ window.lookupCustomerBookings = async () => {
     } finally {
         btn.innerHTML = origText;
         btn.disabled = false;
+    }
+};
+
+window.restoreNoShowForCheckIn = async (bookingId) => {
+    try {
+        const res = await fetchAuth(`/api/admin/bookings/${bookingId}/update-details`, {
+            method: 'PUT',
+            body: JSON.stringify({ status: 'PAID' })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to restore booking');
+        if (typeof lookupCustomerForDeskCheckIn === 'function') {
+            await lookupCustomerForDeskCheckIn();
+        } else {
+            const verifyBtn = document.querySelector('[onclick*="lookupCustomerForDeskCheckIn"]');
+            if (verifyBtn) verifyBtn.click();
+        }
+        if (typeof loadBookings === 'function') loadBookings();
+    } catch (err) {
+        alert(err.message || 'Could not restore No-Show session.');
     }
 };
 
