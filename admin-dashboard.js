@@ -306,8 +306,11 @@ function renderBookings(bookingsToRender) {
         // Payment status determination:
         // Cancelled bookings must preserve their payment status (PAID stays PAID, UNPAID stays UNPAID).
         // Only if refunded is it marked REFUNDED.
+        const hasItemAmountDue = items.some(i => (parseFloat(i.amount_due) || 0) > 0.01);
         if (hasRefunded) {
             paymentBadge = 'REFUNDED';
+        } else if (hasItemAmountDue) {
+            paymentBadge = 'BALANCE DUE';
         } else if (hasPaid || (!isPayDueOrder && hasAttended)) {
             paymentBadge = 'PAID';
         } else if (hasPending || isPayDueOrder) {
@@ -730,8 +733,11 @@ window.openOrderDetails = (baseOrderId) => {
         // Payment status determination:
         // Cancelled bookings must preserve their payment status (PAID stays PAID, UNPAID stays UNPAID).
         // Only if refunded is it marked REFUNDED.
+        const hasItemAmountDue = items.some(i => (parseFloat(i.amount_due) || 0) > 0.01);
         if (hasRefunded) {
             paymentBadge = 'REFUNDED';
+        } else if (hasItemAmountDue) {
+            paymentBadge = 'BALANCE DUE';
         } else if (hasPaid || (!isPayDueOrder && hasAttended)) {
             paymentBadge = 'PAID';
         } else if (hasPending || isPayDueOrder) {
@@ -938,7 +944,31 @@ window.openOrderDetails = (baseOrderId) => {
 
         const extraAmountDue = items.reduce((sum, i) => sum + (parseFloat(i.amount_due) || 0), 0);
         const displayAmountDue = isPending ? rawTotalAmount : extraAmountDue;
-        const alreadyPaidAmount = isPending ? 0 : Math.max(0, rawTotalAmount - extraAmountDue);
+
+        let recordedPaidSum = 0;
+        let hasRecordedTxns = false;
+        const seenPaidTxns = new Set();
+        items.forEach(it => {
+            if (it.payment_transactions) {
+                try {
+                    const parsed = JSON.parse(it.payment_transactions);
+                    if (Array.isArray(parsed)) {
+                        parsed.forEach(t => {
+                            if (t && t.txn_id && !seenPaidTxns.has(t.txn_id)) {
+                                seenPaidTxns.add(t.txn_id);
+                                const amt = parseFloat(t.amount);
+                                if (!isNaN(amt) && amt > 0) {
+                                    recordedPaidSum += amt;
+                                    hasRecordedTxns = true;
+                                }
+                            }
+                        });
+                    }
+                } catch (e) {}
+            }
+        });
+
+        const alreadyPaidAmount = isPending ? 0 : (hasRecordedTxns ? recordedPaidSum : Math.max(0, rawTotalAmount - extraAmountDue));
 
         let moreActionsMenuHtml = '';
         if (canEdit) {
