@@ -3624,8 +3624,8 @@ app.post('/api/admin/bookings/:order_id/refund', verifyToken, checkPermission('r
                 const data = await response.json();
                 console.log(`ICICI Refund Response (target: ${targetTxnNo}):`, data);
 
-                // Response code "000" or "R1000" means refund accepted / success
-                if (data.responseCode === "000" || data.responseCode === "R1000") {
+                // Response code "000", "0000", "R1000" or status "SUC" means refund accepted / success
+                if (data.responseCode === "000" || data.responseCode === "0000" || data.responseCode === "R1000" || (data.status || '').toUpperCase() === "SUC") {
                     const finalRefundId = data.txnID || refundTxnNo;
                     db.run("UPDATE bookings SET status = 'REFUNDED', refund_id = ? WHERE order_id LIKE ?", [finalRefundId, `${order_id}%`], () => {
                         // Release / Cancel any associated locks so the slot becomes free
