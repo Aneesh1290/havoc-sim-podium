@@ -6390,6 +6390,36 @@ app.post('/api/payment/icici/initiate', async (req, res) => {
         const whatsappConsentVal = (customer_details && customer_details.whatsapp_consent === false) ? 0 : 1;
         const couponVal = (applied_coupon || '').toString().trim().toUpperCase() || null;
 
+        // Server-side IST past-slot guard: reject any slot whose start time has already passed in Asia/Kolkata
+        const istNow = new Date(Date.now() + (5.5 * 60 * 60 * 1000));
+        const istYear = istNow.getUTCFullYear();
+        const istMonth = istNow.getUTCMonth();
+        const istDay = istNow.getUTCDate();
+        const istMinutesNow = istNow.getUTCHours() * 60 + istNow.getUTCMinutes();
+        const monthMap = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+
+        for (const it of items) {
+            const dMatch = String(it.date || '').match(/^([A-Za-z]{3})\s+(\d{1,2})/);
+            const tMatch = String(it.slot || it.time || '').split('-')[0].trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
+            if (dMatch && tMatch) {
+                const mIdx = monthMap[dMatch[1].toLowerCase()];
+                const dNum = parseInt(dMatch[2], 10);
+                if (mIdx !== undefined && mIdx === istMonth && dNum === istDay) {
+                    let hr = parseInt(tMatch[1], 10);
+                    const min = parseInt(tMatch[2] || '0', 10);
+                    const ampm = tMatch[3].toUpperCase();
+                    if (ampm === 'PM' && hr !== 12) hr += 12;
+                    if (ampm === 'AM' && hr === 12) hr = 0;
+                    const slotStartMins = hr * 60 + min;
+                    if (slotStartMins <= istMinutesNow) {
+                        return res.status(400).json({
+                            error: `Slot "${it.slot || it.time}" on ${it.date} has already passed. Please select an upcoming time slot.`
+                        });
+                    }
+                }
+            }
+        }
+
         // Save temporary hold in online_checkout_holds table
         db.run(
             `INSERT INTO online_checkout_holds (txn_id, customer_name, customer_email, customer_phone, amount, items_json, whatsapp_consent, applied_coupon)
