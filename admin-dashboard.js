@@ -974,6 +974,7 @@ window.openOrderDetails = (baseOrderId) => {
                 <div class="custom-dropdown-item" onclick="markOrderAsUnfulfilled('${baseOrderId}')">✗ Mark as unfulfilled</div>
                 <div class="custom-dropdown-item" style="color: #f87171;" onclick="markOrderAsNoShow('${baseOrderId}')">🚫 Mark as No Show</div>
                 <div class="custom-dropdown-item" onclick="cancelOrder('${baseOrderId}')">✗ Cancel order</div>
+                <div class="custom-dropdown-item" style="color: #f59e0b;" onclick="markOrderAsRefunded('${baseOrderId}')">↩️ Mark as Refunded</div>
                 <div class="custom-dropdown-item" style="color: #60a5fa;" onclick="if(items.length) openEditBookingModal(items[0].id)">📅 Edit date / reschedule</div>
                 <div class="custom-dropdown-item" style="color: #38bdf8;" onclick="sendAdvanceReminderOrder('${baseOrderId}')">🔔 Send advance reminder (WhatsApp)</div>
             `;
@@ -1432,6 +1433,23 @@ window.togglePaymentDropdown = (orderId, prefix, event) => {
     });
     const menu = document.getElementById(`pay-menu-${prefix}-${orderId}`);
     if (menu) menu.classList.toggle('open');
+};
+
+window.markOrderAsRefunded = async (orderId) => {
+    document.querySelectorAll('.custom-dropdown-menu.open').forEach(m => m.classList.remove('open'));
+    if (!confirm(`Mark Order #${orderId} as REFUNDED?`)) return;
+    const res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: 'REFUNDED' })
+    });
+    if (res.ok) {
+        await loadBookings();
+        const view = document.getElementById('order-details-view');
+        if (view && view.classList.contains('active')) openOrderDetails(orderId);
+    } else {
+        const data = await res.json();
+        alert(data.error || 'Failed to mark as refunded');
+    }
 };
 
 window.markOrderAsPaid = async (orderId) => {
