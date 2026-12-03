@@ -8574,7 +8574,11 @@ window.recalculateEditPrice = function(manualPriceEdit = false) {
             const is2P = playersSelect && playersSelect.value === '2';
             const soloPrice = parseFloat(selectedOpt.dataset.price) || 0;
             const duoPrice = parseFloat(selectedOpt.dataset.twoPlayerPrice) || (soloPrice * 1.5);
-            const targetPrice = is2P ? duoPrice : soloPrice;
+            let targetPrice = is2P ? duoPrice : soloPrice;
+            const coupon = (window._editBookingState.applied_coupon || '').toUpperCase();
+            if (coupon.includes('50')) {
+                targetPrice = targetPrice * 0.5;
+            }
             if (targetPrice > 0) {
                 priceInput.value = targetPrice.toFixed(2);
             }
