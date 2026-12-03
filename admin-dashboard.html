@@ -3950,10 +3950,19 @@
                 .switch input:checked + .slider:before { transform: translateX(24px); }
                 .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
                 @media (max-width: 768px) {
-            .main-content, #order-details-view, .od-grid, .od-card {
+            .main-content, #order-details-view, .od-grid, .od-card, .od-header {
                 max-width: 100% !important;
                 min-width: 0 !important;
                 box-sizing: border-box !important;
+            }
+            .od-header {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                gap: 12px !important;
+            }
+            .od-actions {
+                flex-wrap: wrap !important;
+                width: 100% !important;
             }
             .od-grid {
                 grid-template-columns: 1fr !important;
