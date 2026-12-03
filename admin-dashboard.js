@@ -5879,6 +5879,16 @@ window.lookupCustomerBookings = async () => {
         return;
     }
 
+    const dueSessions = (window._deskLookupBookings || []).filter(b => (parseFloat(b.amount_due) || 0) > 0.01);
+    if (dueSessions.length > 0) {
+        const totalDue = dueSessions.reduce((s, b) => s + (parseFloat(b.amount_due) || 0), 0);
+        const msg = `⚠️ Payment Due: ₹${totalDue.toFixed(2)} is pending on this booking. Please collect or clear the due amount first before checking in and issuing bands.`;
+        errorDiv.textContent = msg;
+        errorDiv.style.display = 'block';
+        alert(msg);
+        return;
+    }
+
     const btn = document.getElementById('deskLookupBtn');
     const origText = btn.innerHTML;
     btn.innerHTML = 'Verifying with Database...';
@@ -5913,6 +5923,7 @@ window.lookupCustomerBookings = async () => {
             <div style="display: flex; flex-direction: column; gap: 8px;">
         `;
 
+        window._deskLookupBookings = data.bookings || [];
         data.bookings.forEach(b => {
             const itemDue = parseFloat(b.amount_due) || 0;
             const hasDue = itemDue > 0.01;
@@ -5965,6 +5976,16 @@ window.confirmDirectDeskCheckIn = async () => {
     if (!phone || phone.length < 5) {
         errorDiv.textContent = 'Please enter a valid customer phone number.';
         errorDiv.style.display = 'block';
+        return;
+    }
+
+    const dueSessions = (window._deskLookupBookings || []).filter(b => (parseFloat(b.amount_due) || 0) > 0.01);
+    if (dueSessions.length > 0) {
+        const totalDue = dueSessions.reduce((s, b) => s + (parseFloat(b.amount_due) || 0), 0);
+        const msg = `⚠️ Payment Due: ₹${totalDue.toFixed(2)} is pending on this booking. Please collect or clear the due amount first before checking in and issuing bands.`;
+        errorDiv.textContent = msg;
+        errorDiv.style.display = 'block';
+        alert(msg);
         return;
     }
 
