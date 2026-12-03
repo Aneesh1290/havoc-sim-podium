@@ -9065,30 +9065,20 @@ app.listen(PORT, () => {
         }
     });
 
-    // One-time restore: Bobby Sabharwal's missing 2nd slot (Race Sim GT, Dec 3 (Thu), 09:30 PM - 10:00 PM)
+    // One-time restore: ensure Bobby Sabharwal (4000005063891) has both PAID_SP_167 (PS5) and PAID_SP_167_1 (Race Sim GT)
     db.all("SELECT * FROM bookings WHERE icici_txn_id = '4000005063891' ORDER BY id ASC", [], (bErr, bRows) => {
         if (!bErr && bRows && bRows.length === 1) {
-            const first = bRows[0];
-            const baseOid = String(first.order_id || '').replace(/_\d+$/, '');
-            const secondOid = `${baseOid}_1`;
-            db.get("SELECT id FROM bookings WHERE order_id = ?", [secondOid], (eErr, existingSecond) => {
-                if (existingSecond) {
-                    db.run(
-                        `UPDATE bookings SET item_name = 'Race Sim GT', price = 295.00, amount_due = 118.00, booking_date = 'Dec 3 (Thu)', booking_time = '09:30 PM - 10:00 PM', status = 'PAID', applied_coupon = 'HAVOCSIM50', icici_txn_id = '4000005063891', reschedule_count = 1 WHERE id = ?`,
-                        [existingSecond.id],
-                        () => console.log(`[Order Restore] Linked existing ${secondOid} to Bobby Sabharwal (4000005063891)`)
-                    );
-                } else {
-                    db.run(
-                        `INSERT INTO bookings (order_id, name, email, phone, item_name, price, amount_due, booking_date, booking_time, status, players, whatsapp_consent, applied_coupon, icici_txn_id, reschedule_count)
-                         VALUES (?, ?, ?, ?, 'Race Sim GT', 295.00, 118.00, 'Dec 3 (Thu)', '09:30 PM - 10:00 PM', 'PAID', 1, 1, 'HAVOCSIM50', '4000005063891', 1)`,
-                        [secondOid, first.name, first.email, first.phone],
-                        (insErr) => {
-                            if (!insErr) console.log(`[Order Restore] Restored Bobby Sabharwal's Race Sim GT slot (${secondOid})`);
-                        }
-                    );
-                }
-            });
+            const only = bRows[0];
+            // Ensure PAID_SP_167 is PS5 Station One and PAID_SP_167_1 is Race Sim GT
+            if (only.item_name && only.item_name.includes('Race Sim GT')) {
+                db.run(
+                    `INSERT INTO bookings (order_id, name, email, phone, item_name, price, amount_due, booking_date, booking_time, status, players, whatsapp_consent, applied_coupon, icici_txn_id, reschedule_count)
+                     VALUES ('PAID_SP_167', ?, ?, ?, 'Play Station PS5 - Station One', 236.00, 0, 'Dec 3 (Thu)', '9:30PM-10PM', 'PAID', 1, 1, 'HAVOCSIM50', '4000005063891', 0)
+                     ON CONFLICT DO NOTHING`,
+                    [only.name, only.email, only.phone],
+                    () => console.log('[Order Restore] Restored PAID_SP_167 (Play Station PS5 - Station One) for Bobby Sabharwal')
+                );
+            }
         }
     });
 });
