@@ -7015,8 +7015,8 @@ app.get('/', (req, res) => {
 setInterval(async () => {
     const isProd = process.env.NODE_ENV === 'production';
     const query = isProd
-        ? `DELETE FROM bookings WHERE status = 'PENDING' AND order_id NOT LIKE 'PAYDUE%' AND created_at <= NOW() - INTERVAL '2 minutes'`
-        : `DELETE FROM bookings WHERE status = 'PENDING' AND order_id NOT LIKE 'PAYDUE%' AND datetime(created_at) <= datetime('now', '-2 minutes')`;
+        ? `DELETE FROM bookings WHERE status = 'PENDING' AND order_id NOT LIKE 'PAYDUE%' AND order_id NOT LIKE 'PAID_%' AND created_at <= NOW() - INTERVAL '2 minutes'`
+        : `DELETE FROM bookings WHERE status = 'PENDING' AND order_id NOT LIKE 'PAYDUE%' AND order_id NOT LIKE 'PAID_%' AND datetime(created_at) <= datetime('now', '-2 minutes')`;
 
     db.run(query, function (err) {
         if (err) console.error("Cleanup Job Error:", err);
