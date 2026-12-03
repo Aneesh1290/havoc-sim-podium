@@ -1,4 +1,10 @@
 document.addEventListener("DOMContentLoaded", () => {
+    if (window.location.search.includes('cart=open')) {
+        setTimeout(() => {
+            const drawer = document.getElementById('cartDrawer');
+            if (drawer) drawer.classList.add('open');
+        }, 250);
+    }
 
     // Preserve desk_pass token if customer arrived from staff WhatsApp pass
     const urlParams = new URLSearchParams(window.location.search);
