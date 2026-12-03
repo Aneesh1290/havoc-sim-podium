@@ -8581,6 +8581,8 @@ window.recalculateEditPrice = function(manualPriceEdit = false) {
             if (coupon.includes('50')) {
                 targetPrice = targetPrice * 0.5;
             }
+            // Add 18% GST on top of base price
+            targetPrice = targetPrice * 1.18;
             if (targetPrice > 0) {
                 priceInput.value = targetPrice.toFixed(2);
             }
