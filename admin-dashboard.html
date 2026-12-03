@@ -3949,7 +3949,34 @@
                 .switch input:focus + .slider { box-shadow: 0 0 1px var(--gold); }
                 .switch input:checked + .slider:before { transform: translateX(24px); }
                 .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
-            </style>
+                @media (max-width: 768px) {
+            .main-content, #order-details-view, .od-grid, .od-card {
+                max-width: 100% !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+            }
+            .od-grid {
+                grid-template-columns: 1fr !important;
+            }
+            .od-card {
+                padding: 1rem !important;
+            }
+            .od-item-row {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                gap: 10px !important;
+            }
+            .od-item-row > div:last-child {
+                align-items: flex-start !important;
+                width: 100% !important;
+            }
+            .od-summary-row {
+                gap: 8px;
+                flex-wrap: wrap;
+                word-break: break-word;
+            }
+        }
+    </style>
         </div>
 
         <!-- ==============================================
