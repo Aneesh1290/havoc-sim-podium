@@ -306,7 +306,7 @@ function renderBookings(bookingsToRender) {
         // Payment status determination:
         // Cancelled bookings must preserve their payment status (PAID stays PAID, UNPAID stays UNPAID).
         // Only if refunded is it marked REFUNDED.
-        const hasItemAmountDue = items.some(i => (parseFloat(i.amount_due) || 0) > 0.01);
+        const hasItemAmountDue = b.items.some(i => (parseFloat(i.amount_due) || 0) > 0.01);
         if (hasRefunded) {
             paymentBadge = 'REFUNDED';
         } else if (hasItemAmountDue) {
@@ -733,7 +733,7 @@ window.openOrderDetails = (baseOrderId) => {
         // Payment status determination:
         // Cancelled bookings must preserve their payment status (PAID stays PAID, UNPAID stays UNPAID).
         // Only if refunded is it marked REFUNDED.
-        const hasItemAmountDue = items.some(i => (parseFloat(i.amount_due) || 0) > 0.01);
+        const hasItemAmountDue = b.items.some(i => (parseFloat(i.amount_due) || 0) > 0.01);
         if (hasRefunded) {
             paymentBadge = 'REFUNDED';
         } else if (hasItemAmountDue) {
