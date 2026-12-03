@@ -9069,11 +9069,10 @@ app.listen(PORT, () => {
         }
     });
 
-    // One-time restore: ensure Bobby Sabharwal (4000005063891) has both PAID_SP_167 (PS5) and PAID_SP_167_1 (Race Sim GT)
+    // One-time restore: ensure Bobby Sabharwal (4000005063891) has both PAID_SP_167 (PS5) and PAID_SP_167_1 (Race Sim GT, ₹118 due)
     db.all("SELECT * FROM bookings WHERE icici_txn_id = '4000005063891' ORDER BY id ASC", [], (bErr, bRows) => {
         if (!bErr && bRows && bRows.length === 1) {
             const only = bRows[0];
-            // Ensure PAID_SP_167 is PS5 Station One and PAID_SP_167_1 is Race Sim GT
             if (only.item_name && only.item_name.includes('Race Sim GT')) {
                 db.run(
                     `INSERT INTO bookings (order_id, name, email, phone, item_name, price, amount_due, booking_date, booking_time, status, players, whatsapp_consent, applied_coupon, icici_txn_id, reschedule_count)
@@ -9083,6 +9082,9 @@ app.listen(PORT, () => {
                     () => console.log('[Order Restore] Restored PAID_SP_167 (Play Station PS5 - Station One) for Bobby Sabharwal')
                 );
             }
+        }
+        if (!bErr && bRows) {
+            db.run("UPDATE bookings SET price = 295.00, amount_due = 118.00 WHERE order_id = 'PAID_SP_167_1' AND icici_txn_id = '4000005063891' AND amount_due != 118.00", [], () => { });
         }
     });
 });
