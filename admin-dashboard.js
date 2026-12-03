@@ -907,9 +907,6 @@ window.openOrderDetails = (baseOrderId) => {
                             </span>
                         ` : ''}
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                            <button type="button" onclick="openUpgradeBookingModal(${item.id})" title="Upgrade Simulator or Combo Package" style="background: rgba(229,184,105,0.12); border: 1px solid rgba(229,184,105,0.35); color: var(--gold); font-size: 0.72rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-                                <span>🚀</span> Upgrade
-                            </button>
                             <button type="button" onclick="openEditBookingModal(${item.id})" title="Edit Simulator, Date, or Time Slot" style="background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.35); color: #60a5fa; font-size: 0.72rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                                 <span>📅</span> Edit / Reschedule
                             </button>
@@ -977,7 +974,6 @@ window.openOrderDetails = (baseOrderId) => {
                 <div class="custom-dropdown-item" onclick="markOrderAsUnfulfilled('${baseOrderId}')">✗ Mark as unfulfilled</div>
                 <div class="custom-dropdown-item" style="color: #f87171;" onclick="markOrderAsNoShow('${baseOrderId}')">🚫 Mark as No Show</div>
                 <div class="custom-dropdown-item" onclick="cancelOrder('${baseOrderId}')">✗ Cancel order</div>
-                <div class="custom-dropdown-item" style="color: var(--gold);" onclick="if(items.length) openUpgradeBookingModal(items[0].id)">🚀 Upgrade package</div>
                 <div class="custom-dropdown-item" style="color: #60a5fa;" onclick="if(items.length) openEditBookingModal(items[0].id)">📅 Edit date / reschedule</div>
                 <div class="custom-dropdown-item" style="color: #38bdf8;" onclick="sendAdvanceReminderOrder('${baseOrderId}')">🔔 Send advance reminder (WhatsApp)</div>
             `;
