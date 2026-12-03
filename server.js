@@ -3651,6 +3651,10 @@ app.post('/api/admin/bookings/:order_id/refund', verifyToken, checkPermission('r
             }
         };
 
+        if (req.body.txn_no) {
+            return executeRefund(String(req.body.txn_no).trim());
+        }
+
         if (originalTxnNo) {
             return executeRefund(originalTxnNo);
         }

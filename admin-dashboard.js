@@ -1246,7 +1246,10 @@ window.openOrderDetails = (baseOrderId) => {
                         return txns.map(t => `
                             <div class="od-summary-row" style="margin-top: 0.4rem;">
                                 <span style="color: #10b981; font-size: 0.78rem;">✓ ${escapeHtml(t.method || 'Payment')} Txn</span>
-                                <span style="font-family: monospace; font-size: 0.78rem; color: #fff; user-select: all;">${escapeHtml(t.txn_id)} <strong style="color:#10b981;">(₹${parseFloat(t.amount || 0).toFixed(2)})</strong></span>
+                                <span style="font-family: monospace; font-size: 0.78rem; color: #fff; user-select: all; display: inline-flex; align-items: center; gap: 6px;">
+                                    ${escapeHtml(t.txn_id)} <strong style="color:#10b981;">(₹${parseFloat(t.amount || 0).toFixed(2)})</strong>
+                                    ${canRefund ? `<button type="button" onclick="refundOrder('${baseOrderId}', '${parseFloat(t.amount || 0).toFixed(2)}', '${escapeHtml(t.txn_id)}')" style="background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #ef4444; font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; cursor: pointer;">↩️ Refund</button>` : ''}
+                                </span>
                             </div>
                         `).join('');
                     } catch (e) { return ''; }
