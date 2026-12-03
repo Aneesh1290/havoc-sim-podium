@@ -9090,7 +9090,13 @@ app.listen(PORT, () => {
 
     // One-time restore: PAID_SP_169_1 (Bobby Sabharwal, Race Sim GT, Dec 3 (Thu), 09:00 PM - 09:30 PM, paid via PL_C8IWCQ / 3000005071183)
     db.get("SELECT id FROM bookings WHERE order_id = 'PAID_SP_169_1'", [], (err169, row169) => {
-        if (!err169 && !row169) {
+        if (!err169 && row169) {
+            db.run(
+                `UPDATE bookings SET name = 'Bobby Sabharwal', email = 'havochobby@gmail.com', phone = '9535545654', item_name = 'Race Sim GT', price = 295.00, amount_due = 0, booking_date = 'Dec 3 (Thu)', booking_time = '09:00 PM - 09:30 PM', status = 'PAID', applied_coupon = 'HAVOCSIM50', icici_txn_id = '3000005071183', payment_ref = 'PL_C8IWCQ', reschedule_count = 1 WHERE id = ?`,
+                [row169.id],
+                () => console.log('[Order Restore] Updated existing PAID_SP_169_1 (Race Sim GT, Dec 3 (Thu), 09:00 PM - 09:30 PM)')
+            );
+        } else if (!err169 && !row169) {
             db.run(
                 `INSERT INTO bookings (order_id, name, email, phone, item_name, price, amount_due, booking_date, booking_time, status, players, whatsapp_consent, applied_coupon, icici_txn_id, payment_ref, reschedule_count)
                  VALUES ('PAID_SP_169_1', 'Bobby Sabharwal', 'havochobby@gmail.com', '9535545654', 'Race Sim GT', 295.00, 0, 'Dec 3 (Thu)', '09:00 PM - 09:30 PM', 'PAID', 1, 1, 'HAVOCSIM50', '3000005071183', 'PL_C8IWCQ', 1)
