@@ -81,6 +81,7 @@
         }
 
         .member-image {
+            cursor: pointer;
             width: 150px;
             height: 150px;
             border-radius: 50%;
@@ -155,6 +156,7 @@
         .member-bio p:last-child {
             margin-bottom: 0;
         }
+        .member-bio-toggle { display: none !important; }
     </style>
 </head>
 <body>
@@ -437,5 +439,13 @@
     </footer>
 
     <script src="main.js"></script>
+    <script>
+        document.querySelectorAll('.team-member .member-image').forEach(img => {
+            img.addEventListener('click', () => {
+                const bio = img.closest('.team-member')?.querySelector('.member-bio');
+                if (bio) bio.style.display = bio.style.display === 'block' ? 'none' : 'block';
+            });
+        });
+    </script>
 </body>
 </html>
