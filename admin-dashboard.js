@@ -1579,9 +1579,9 @@ window.cancelOrder = async (orderId) => {
     }
 };
 
-window.refundOrder = async (orderId, totalAmount) => {
+window.refundOrder = async (orderId, totalAmount, targetTxnNo = null) => {
     document.querySelectorAll('.custom-dropdown-menu.open').forEach(m => m.classList.remove('open'));
-    const inputAmount = prompt(`Enter amount to refund for Order #${orderId} (leave as ${totalAmount} for full refund):`, totalAmount);
+    const inputAmount = prompt(`Enter amount to refund for Order #${orderId}${targetTxnNo ? ` (Txn: ${targetTxnNo})` : ''} (leave as ${totalAmount} for full refund):`, totalAmount);
     if (!inputAmount) return; // user cancelled prompt
 
     const amountNum = parseFloat(inputAmount);
@@ -1590,14 +1590,14 @@ window.refundOrder = async (orderId, totalAmount) => {
         return;
     }
 
-    if (!confirm(`Are you sure you want to refund ₹${amountNum.toFixed(2)} to the customer via ICICI Bank PG? This action cannot be undone.`)) {
+    if (!confirm(`Are you sure you want to refund ₹${amountNum.toFixed(2)} to the customer via ICICI Bank PG${targetTxnNo ? ` on Txn ${targetTxnNo}` : ''}? This action cannot be undone.`)) {
         return;
     }
 
     try {
         const res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}/refund`, {
             method: 'POST',
-            body: JSON.stringify({ amount: amountNum })
+            body: JSON.stringify({ amount: amountNum, ...(targetTxnNo ? { txn_no: targetTxnNo } : {}) })
         });
         const data = await res.json();
         if (res.ok && data.success) {
