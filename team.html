@@ -36,13 +36,31 @@
         }
         
         .team-container {
-            max-width: 1000px;
+            max-width: 1100px;
             margin: 0 auto;
-            padding: 2.5rem 1.5rem 4rem;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 3rem;
-            justify-items: center;
+            padding: 3rem 1.5rem 5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3.5rem;
+        }
+        .team-group {
+            width: 100%;
+            text-align: center;
+        }
+        .team-group-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #1e3a5f;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin: 0 0 2rem 0;
+        }
+        .team-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2.5rem 3rem;
         }
 
         .team-member {
@@ -178,7 +196,10 @@
         </section>
 
         <section class="team-container">
-            <!-- Bobby -->
+            <div class="team-group">
+                <h2 class="team-group-title">LEADERSHIP</h2>
+                <div class="team-row">
+                    <!-- Bobby -->
             <div class="team-member">
                 <div class="member-image">
                     <img src="assets/team/bobby.jpeg" alt="Bobby Sabharwal">
@@ -215,7 +236,12 @@
             </div>
 
             <!-- Motorsport & Sim Racing -->
-            <h2 class="team-title" style="font-size: 1.75rem; margin-top: 3rem; margin-bottom: 1.5rem; text-align: center;">MOTORSPORT &amp; <span class="accent">SIM RACING</span></h2>
+                </div>
+            </div>
+
+            <div class="team-group">
+                <h2 class="team-group-title">MOTORSPORT &amp; SIM RACING</h2>
+                <div class="team-row">
 
             <!-- Saishiva Sankaran -->
             <div class="team-member">
@@ -248,7 +274,12 @@
             </div>
 
             <!-- Aviation & Flight Programs -->
-            <h2 class="team-title" style="font-size: 1.75rem; margin-top: 3rem; margin-bottom: 1.5rem; text-align: center;">AVIATION &amp; <span class="accent">FLIGHT PROGRAMS</span></h2>
+                </div>
+            </div>
+
+            <div class="team-group">
+                <h2 class="team-group-title">AVIATION &amp; FLIGHT PROGRAMS</h2>
+                <div class="team-row">
 
             <!-- Capt. Akhil Sharma -->
             <div class="team-member">
@@ -308,6 +339,8 @@
                         <p><strong>Credentials:</strong> 500+ hrs MSFS · Business Aviation Dispatch (Gulfstream, Falcon, Challenger, Citation) · RTR (AERO)</p>
                         <p>Bengaluru-based aviation professional with ~3 years of experience in airline flight operations and business aviation dispatch (Gulfstream, Falcon, Challenger, Citation), plus 500+ hours on Microsoft Flight Simulator (MSFS). Holds a diploma in Flight Dispatch, Airport Ground Handling, and RTR (AERO). Specializes in EFB administration, aeronautical charts, route &amp; fuel planning, weather/NOTAM reviews, and realistic departure/diversion simulator scenarios.</p>
                     </div>
+                </div>
+            </div>
                 </div>
             </div>
         </section>
