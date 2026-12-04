@@ -3627,7 +3627,10 @@ app.post('/api/admin/bookings/:order_id/refund', verifyToken, checkPermission('r
                 // Response code "000", "0000", "R1000" or status "SUC" means refund accepted / success
                 if (data.responseCode === "000" || data.responseCode === "0000" || data.responseCode === "R1000" || (data.status || '').toUpperCase() === "SUC") {
                     const finalRefundId = data.txnID || refundTxnNo;
-                    db.run("UPDATE bookings SET status = 'REFUNDED', refund_id = ? WHERE order_id LIKE ?", [finalRefundId, `${order_id}%`], () => {
+                    const existingRefundIds = (booking.refund_id || '').split(',').map(s => s.trim()).filter(Boolean);
+                    if (!existingRefundIds.includes(finalRefundId)) existingRefundIds.push(finalRefundId);
+                    const combinedRefundIds = existingRefundIds.join(', ');
+                    db.run("UPDATE bookings SET status = 'REFUNDED', refund_id = ? WHERE order_id LIKE ?", [combinedRefundIds, `${order_id}%`], () => {
                         // Release / Cancel any associated locks so the slot becomes free
                         db.run("UPDATE simulator_slot_locks SET status = 'CANCELLED' WHERE source_order_id = ? OR source_order_id LIKE ?", [order_id, `${order_id}%`]);
 
