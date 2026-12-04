@@ -5727,6 +5727,8 @@ ${activeGeneratedPayUrl}`;
     window.open(waUrl, '_blank');
 };
 
+window._cachedPaymentLinks = [];
+
 window.loadPaymentLinksPageHistory = async () => {
     const list = document.getElementById('plPageHistoryList');
     if (!list) return;
@@ -5735,10 +5737,48 @@ window.loadPaymentLinksPageHistory = async () => {
     try {
         const res = await fetchAuth('/api/admin/payment-links');
         const links = await res.json();
-        if (!links || !links.length) {
-            list.innerHTML = '<div style="color: var(--muted); text-align: center; padding: 2.5rem 0;">No payment links created yet. Fill the details on the left to generate one.</div>';
-            return;
+        window._cachedPaymentLinks = Array.isArray(links) ? links : [];
+        window.renderPaymentLinksPageHistory();
+    } catch (err) {
+        list.innerHTML = '<div style="color: #ef4444; text-align: center; padding: 2rem 0;">Failed to load payment links.</div>';
+    }
+};
+
+window.renderPaymentLinksPageHistory = () => {
+    const list = document.getElementById('plPageHistoryList');
+    if (!list) return;
+    const allLinks = window._cachedPaymentLinks || [];
+    if (!allLinks.length) {
+        list.innerHTML = '<div style="color: var(--muted); text-align: center; padding: 2.5rem 0;">No payment links created yet. Fill the details on the left to generate one.</div>';
+        return;
+    }
+
+    const q = (document.getElementById('plFilterSearch')?.value || '').trim().toLowerCase();
+    const statusFilter = (document.getElementById('plFilterStatus')?.value || 'ALL').toUpperCase();
+    const sortBy = document.getElementById('plFilterSort')?.value || 'newest';
+
+    let links = allLinks.filter(pl => {
+        if (statusFilter !== 'ALL' && (pl.status || '').toUpperCase() !== statusFilter) return false;
+        if (q) {
+            const hay = `${pl.customer_name || ''} ${pl.customer_phone || ''} ${pl.link_id || ''} ${pl.icici_txn_id || ''} ${pl.description || ''} ${pl.amount || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
         }
+        return true;
+    });
+
+    links.sort((a, b) => {
+        if (sortBy === 'oldest') return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+        if (sortBy === 'amount_desc') return (parseFloat(b.amount) || 0) - (parseFloat(a.amount) || 0);
+        if (sortBy === 'amount_asc') return (parseFloat(a.amount) || 0) - (parseFloat(b.amount) || 0);
+        return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    });
+
+    if (!links.length) {
+        list.innerHTML = '<div style="color: var(--muted); text-align: center; padding: 2rem 0;">No payment links match your filters.</div>';
+        return;
+    }
+
+    try {
 
         let html = '';
         links.forEach(pl => {

@@ -5247,6 +5247,22 @@
                             Refresh</button>
                     </div>
 
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem;">
+                        <input type="text" id="plFilterSearch" oninput="renderPaymentLinksPageHistory()" placeholder="🔍 Search name, phone, #ID, Txn ID..." style="flex: 1; min-width: 180px; padding: 0.45rem 0.75rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, rgba(255,255,255,0.05)); color: var(--text-primary, #fff); font-size: 0.82rem; outline: none;">
+                        <select id="plFilterStatus" onchange="renderPaymentLinksPageHistory()" style="padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, rgba(255,255,255,0.05)); color: var(--text-primary, #fff); font-size: 0.82rem; outline: none; cursor: pointer;">
+                            <option value="ALL">All Statuses</option>
+                            <option value="PAID">PAID</option>
+                            <option value="PENDING">PENDING</option>
+                            <option value="FAILED">FAILED</option>
+                        </select>
+                        <select id="plFilterSort" onchange="renderPaymentLinksPageHistory()" style="padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, rgba(255,255,255,0.05)); color: var(--text-primary, #fff); font-size: 0.82rem; outline: none; cursor: pointer;">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="amount_desc">Amount: High &rarr; Low</option>
+                            <option value="amount_asc">Amount: Low &rarr; High</option>
+                        </select>
+                    </div>
+
                     <div id="plPageHistoryList" style="display: flex; flex-direction: column; gap: 10px;">
                         <div style="color: var(--muted); text-align: center; padding: 2.5rem 0;">Loading payment
                             links...</div>
