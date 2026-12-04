@@ -1271,7 +1271,17 @@ window.openOrderDetails = (baseOrderId) => {
                     const rawHist = items.find(i => i.payment_history && i.payment_history !== '[]')?.payment_history;
                     if (!rawHist) return '';
                     try {
-                        const txns = JSON.parse(rawHist);
+                        const mainTxnId = order.icici_txn_id || items.find(i => i.icici_txn_id)?.icici_txn_id;
+                        const shownTxnIds = new Set(mainTxnId ? [mainTxnId] : []);
+                        items.forEach(it => {
+                            if (it.payment_transactions) {
+                                try {
+                                    const p = JSON.parse(it.payment_transactions);
+                                    if (Array.isArray(p)) p.forEach(t => { if (t && t.txn_id) shownTxnIds.add(t.txn_id); });
+                                } catch (e) {}
+                            }
+                        });
+                        const txns = JSON.parse(rawHist).filter(t => t && t.txn_id && !shownTxnIds.has(t.txn_id));
                         if (!Array.isArray(txns) || txns.length === 0) return '';
                         return txns.map(t => `
                             <div class="od-summary-row" style="margin-top: 0.4rem; font-size: 0.78rem; color: #94a3b8;">
