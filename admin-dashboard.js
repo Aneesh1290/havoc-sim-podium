@@ -9788,3 +9788,87 @@ async function deletePilotRecord(cardId, pilotName) {
     }
 }
 
+
+// ==========================================
+// ADMIN TOP HEADER PROFILE MODAL
+// ==========================================
+let _pendingProfilePhoto = null;
+
+function applyAdminProfileToUI() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('havocAdminProfile') || '{}');
+        const name = saved.name || 'admin';
+        const role = saved.role || 'Super Admin';
+        const photo = saved.photo || null;
+        const initial = (name[0] || 'A').toUpperCase();
+
+        const nameEl = document.getElementById('headerProfileName');
+        const roleEl = document.getElementById('headerProfileRole');
+        const avatarEl = document.getElementById('headerProfileAvatar');
+        if (nameEl) nameEl.textContent = name;
+        if (roleEl) roleEl.textContent = role;
+        if (avatarEl) {
+            if (photo) {
+                avatarEl.innerHTML = `<img src="${photo}" style="width:100%;height:100%;object-fit:cover;">`;
+            } else {
+                avatarEl.textContent = initial;
+            }
+        }
+    } catch (e) {}
+}
+
+window.openEditProfileModal = function() {
+    const saved = JSON.parse(localStorage.getItem('havocAdminProfile') || '{}');
+    const name = saved.name || 'admin';
+    const role = saved.role || 'Super Admin';
+    _pendingProfilePhoto = saved.photo || null;
+
+    const nameInput = document.getElementById('editProfileNameInput');
+    const roleInput = document.getElementById('editProfileRoleInput');
+    const preview = document.getElementById('editProfileAvatarPreview');
+    if (nameInput) nameInput.value = name;
+    if (roleInput) roleInput.value = role;
+    if (preview) {
+        if (_pendingProfilePhoto) {
+            preview.innerHTML = `<img src="${_pendingProfilePhoto}" style="width:100%;height:100%;object-fit:cover;">`;
+        } else {
+            preview.textContent = (name[0] || 'A').toUpperCase();
+        }
+    }
+    const modal = document.getElementById('editProfileModal');
+    if (modal) modal.style.display = 'flex';
+};
+
+window.closeEditProfileModal = function() {
+    const modal = document.getElementById('editProfileModal');
+    if (modal) modal.style.display = 'none';
+};
+
+window.handleProfilePhotoChange = function(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        _pendingProfilePhoto = e.target.result;
+        const preview = document.getElementById('editProfileAvatarPreview');
+        if (preview) preview.innerHTML = `<img src="${_pendingProfilePhoto}" style="width:100%;height:100%;object-fit:cover;">`;
+    };
+    reader.readAsDataURL(file);
+};
+
+window.removeProfilePhoto = function() {
+    _pendingProfilePhoto = null;
+    const nameInput = document.getElementById('editProfileNameInput');
+    const preview = document.getElementById('editProfileAvatarPreview');
+    if (preview) preview.textContent = ((nameInput && nameInput.value ? nameInput.value[0] : 'A') || 'A').toUpperCase();
+};
+
+window.saveAdminProfile = function() {
+    const name = (document.getElementById('editProfileNameInput')?.value || 'admin').trim() || 'admin';
+    const role = (document.getElementById('editProfileRoleInput')?.value || 'Super Admin').trim() || 'Super Admin';
+    localStorage.setItem('havocAdminProfile', JSON.stringify({ name, role, photo: _pendingProfilePhoto }));
+    applyAdminProfileToUI();
+    closeEditProfileModal();
+};
+
+document.addEventListener('DOMContentLoaded', applyAdminProfileToUI);

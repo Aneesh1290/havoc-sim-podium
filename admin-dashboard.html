@@ -2798,8 +2798,56 @@
         </div>
     </div>
 
+    <!-- Edit Profile Modal -->
+    <div id="editProfileModal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;">
+        <div style="background: var(--card, #fff); color: var(--text-primary, #0f172a); border-radius: 16px; width: 100%; max-width: 400px; padding: 1.5rem; box-shadow: 0 20px 50px rgba(0,0,0,0.25); border: 1px solid var(--border, #e2e8f0);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                <h3 style="margin: 0; font-size: 1.2rem; font-weight: 700;">Edit Profile</h3>
+                <button type="button" onclick="closeEditProfileModal()" style="background: none; border: none; font-size: 1.25rem; color: var(--muted, #64748b); cursor: pointer; line-height: 1;">&times;</button>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 0.65rem; margin-bottom: 1.25rem;">
+                <div id="editProfileAvatarPreview" style="width: 72px; height: 72px; border-radius: 50%; background: #e2e8f0; color: #334155; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 700; overflow: hidden; border: 2px solid #cbd5e1;">A</div>
+                <div style="display: flex; gap: 1rem; font-size: 0.82rem; font-weight: 600;">
+                    <label style="cursor: pointer; color: var(--text-primary, #0f172a);">
+                        Change Photo
+                        <input type="file" id="editProfilePhotoInput" accept="image/*" style="display: none;" onchange="handleProfilePhotoChange(this)">
+                    </label>
+                    <button type="button" onclick="removeProfilePhoto()" style="background: none; border: none; color: #ef4444; font-weight: 600; font-size: 0.82rem; cursor: pointer; padding: 0;">Remove Photo</button>
+                </div>
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 0.35rem;">Name</label>
+                <input type="text" id="editProfileNameInput" value="admin" style="width: 100%; padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid var(--border, #cbd5e1); background: var(--bg, #fff); color: var(--text-primary, #0f172a); font-size: 0.9rem; box-sizing: border-box;">
+            </div>
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 0.35rem;">Role</label>
+                <input type="text" id="editProfileRoleInput" value="Super Admin" style="width: 100%; padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid var(--border, #cbd5e1); background: var(--bg, #fff); color: var(--text-primary, #0f172a); font-size: 0.9rem; box-sizing: border-box;">
+            </div>
+            <div style="display: flex; justify-content: center; gap: 0.75rem;">
+                <button type="button" onclick="closeEditProfileModal()" style="padding: 0.55rem 1.25rem; border-radius: 8px; border: 1px solid var(--border, #cbd5e1); background: transparent; color: var(--text-primary, #0f172a); font-weight: 600; font-size: 0.85rem; cursor: pointer;">Cancel</button>
+                <button type="button" onclick="saveAdminProfile()" style="padding: 0.55rem 1.35rem; border-radius: 8px; border: none; background: #0f172a; color: #fff; font-weight: 700; font-size: 0.85rem; cursor: pointer;">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modals End -->
     <main class="main">
+        <!-- TOP HEADER BAR -->
+        <div id="adminTopHeaderBar" style="display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 1.5rem; margin: -1.5rem -1.5rem 1.5rem -1.5rem; background: var(--card, #ffffff); border-bottom: 1px solid var(--border, #e2e8f0);">
+            <h2 id="topHeaderTitle" style="margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-primary, #0f172a);">Bookings</h2>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <button type="button" class="theme-toggle-btn header-theme-toggle" onclick="toggleAdminTheme()" title="Switch Light/Dark theme" style="display: inline-flex; align-items: center; gap: 8px; padding: 0.4rem 0.85rem; border-radius: 9999px; border: 1px solid var(--border, #e2e8f0); background: var(--bg, #f8fafc); color: var(--text-primary, #0f172a); font-size: 0.8rem; font-weight: 600; cursor: pointer;">
+                    <span class="theme-icon">🌙</span> <span class="theme-text">Dark Mode</span>
+                </button>
+                <div onclick="openEditProfileModal()" style="display: flex; align-items: center; gap: 0.65rem; cursor: pointer; padding: 2px 6px; border-radius: 9999px;" title="Edit Profile">
+                    <div id="headerProfileAvatar" style="width: 36px; height: 36px; border-radius: 50%; background: #ea580c; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem; overflow: hidden;">A</div>
+                    <div style="line-height: 1.2;">
+                        <div id="headerProfileName" style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary, #0f172a);">admin</div>
+                        <div id="headerProfileRole" style="font-size: 0.72rem; color: var(--muted, #64748b);">Super Admin</div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- ORDER DETAILS VIEW -->
         <div id="order-details-view">
@@ -2829,9 +2877,6 @@
                             <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
                         </svg>
                         Export Report
-                    </button>
-                    <button type="button" class="theme-toggle-btn header-theme-toggle" onclick="toggleAdminTheme()" title="Switch Light/Dark theme">
-                        <span class="theme-icon">🌙</span> <span class="theme-text">Dark Mode</span>
                     </button>
                 </div>
             </div>
