@@ -1229,10 +1229,20 @@ window.openOrderDetails = (baseOrderId) => {
                 ${(order.icici_txn_id || items.find(i => i.icici_txn_id)?.icici_txn_id) ? `
                 <div class="od-summary-row" style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed rgba(255,255,255,0.1);">
                     <span style="color: var(--gold); font-size: 0.8rem;">Gateway Txn ID (ICICI)</span>
-                    <span style="font-family: monospace; font-size: 0.8rem; color: #fff; user-select: all; display: inline-flex; align-items: center; gap: 6px;">
-                        ${order.icici_txn_id || items.find(i => i.icici_txn_id)?.icici_txn_id} <strong style="color:#10b981;">(₹${alreadyPaidAmount.toFixed(2)})</strong>
-                        ${canRefund ? `<button type="button" onclick="refundOrder('${baseOrderId}', '${alreadyPaidAmount.toFixed(2)}', '${order.icici_txn_id || items.find(i => i.icici_txn_id)?.icici_txn_id}')" style="background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #ef4444; font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; cursor: pointer;">↩️ Refund</button>` : ''}
-                    </span>
+                    ${(() => {
+                        const mainTxnId = order.icici_txn_id || items.find(i => i.icici_txn_id)?.icici_txn_id;
+                        let extraTxnsSum = 0;
+                        try {
+                            const rawTxns = order.payment_transactions || items.find(i => i.payment_transactions)?.payment_transactions;
+                            const txns = typeof rawTxns === 'string' ? JSON.parse(rawTxns) : (Array.isArray(rawTxns) ? rawTxns : []);
+                            extraTxnsSum = txns.filter(t => t.txn_id && t.txn_id !== mainTxnId).reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+                        } catch (e) {}
+                        const initialGatewayPaid = Math.max(0, alreadyPaidAmount - extraTxnsSum);
+                        return `<span style="font-family: monospace; font-size: 0.8rem; color: #fff; user-select: all; display: inline-flex; align-items: center; gap: 6px;">
+                            ${mainTxnId} <strong style="color:#10b981;">(₹${initialGatewayPaid.toFixed(2)})</strong>
+                            ${canRefund ? `<button type="button" onclick="refundOrder('${baseOrderId}', '${initialGatewayPaid.toFixed(2)}', '${mainTxnId}')" style="background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #ef4444; font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; cursor: pointer;">↩️ Refund</button>` : ''}
+                        </span>`;
+                    })()}
                 </div>` : ''}
                 ${(() => {
                     try {

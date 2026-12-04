@@ -9076,5 +9076,6 @@ app.listen(PORT, () => {
 
     // One-time self-healing fix for Order #PAID_SP_160 (Mohan Achar) has concluded.
     db.run("UPDATE bookings SET refund_id = '4000005093021, 3000005094180' WHERE order_id LIKE 'PAID_SP_169%' AND refund_id = '3000005094180'", [], () => { });
+    db.run("UPDATE bookings SET icici_txn_id = '4000005063891', payment_transactions = ? WHERE order_id LIKE 'PAID_SP_167%'", [JSON.stringify([{ txn_id: '4000005068910', amount: 118, method: 'Payment Link' }])], () => { });
 });
 
