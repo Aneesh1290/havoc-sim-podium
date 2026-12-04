@@ -532,7 +532,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             scheduleData.weekly[weekday] = [...currentSlots];
 
-            // Update any visible dates in the current strip that match this weekday
+            // Update all existing date overrides AND visible strip dates that match this weekday
+            Object.keys(scheduleData.dates || {}).forEach(dateKey => {
+                const parsed = new Date(dateKey + 'T00:00:00');
+                if (!isNaN(parsed.getTime()) && parsed.getDay() === activeDate.getDay()) {
+                    scheduleData.dates[dateKey] = [...currentSlots];
+                }
+            });
             for (let i = 0; i < 7; i++) {
                 const d = new Date(stripStartDate);
                 d.setDate(stripStartDate.getDate() + i);
