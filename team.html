@@ -439,12 +439,30 @@
     </footer>
 
     <script src="main.js"></script>
+    <div id="teamBioModal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 1.5rem;" onclick="if(event.target===this)this.style.display='none'">
+        <div style="position: relative; background: #ffffff; color: #1e293b; border-radius: 16px; width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto; padding: 2rem; box-shadow: 0 24px 60px rgba(0,0,0,0.25);">
+            <button type="button" onclick="document.getElementById('teamBioModal').style.display='none'" style="position: absolute; top: 1rem; right: 1.25rem; background: none; border: none; font-size: 1.5rem; color: #334155; cursor: pointer; line-height: 1;">&times;</button>
+            <img id="teamModalImg" src="" alt="" style="width: 110px; height: 110px; border-radius: 50%; object-fit: cover; margin-bottom: 1rem; display: block;">
+            <h2 id="teamModalName" style="margin: 0 0 0.25rem 0; font-size: 1.6rem; font-weight: 800; color: #1e3a5f;"></h2>
+            <div id="teamModalRole" style="font-size: 0.88rem; font-weight: 700; color: #b91c1c; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1.25rem;"></div>
+            <div id="teamModalBio" style="font-size: 0.96rem; line-height: 1.7; color: #334155;"></div>
+        </div>
+    </div>
+
     <script>
-        document.querySelectorAll('.team-member .member-image').forEach(img => {
-            img.addEventListener('click', () => {
-                const bio = img.closest('.team-member')?.querySelector('.member-bio');
-                if (bio) bio.style.display = bio.style.display === 'block' ? 'none' : 'block';
+        document.querySelectorAll('.team-member .member-image').forEach(imgBox => {
+            imgBox.addEventListener('click', () => {
+                const card = imgBox.closest('.team-member');
+                if (!card) return;
+                document.getElementById('teamModalImg').src = imgBox.querySelector('img')?.src || '';
+                document.getElementById('teamModalName').textContent = card.querySelector('.member-name')?.textContent || '';
+                document.getElementById('teamModalRole').textContent = card.querySelector('.member-role')?.textContent || '';
+                document.getElementById('teamModalBio').innerHTML = card.querySelector('.member-bio')?.innerHTML || '';
+                document.getElementById('teamBioModal').style.display = 'flex';
             });
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') document.getElementById('teamBioModal').style.display = 'none';
         });
     </script>
 </body>
