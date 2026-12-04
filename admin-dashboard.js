@@ -311,7 +311,7 @@ function renderBookings(bookingsToRender) {
             paymentBadge = 'REFUNDED';
         } else if (hasItemAmountDue) {
             paymentBadge = 'BALANCE DUE';
-        } else if (hasPaid || (!isPayDueOrder && hasAttended)) {
+        } else if (hasPaid || hasAttended) {
             paymentBadge = 'PAID';
         } else if (hasPending || isPayDueOrder) {
             paymentBadge = 'UNPAID';
@@ -738,7 +738,7 @@ window.openOrderDetails = (baseOrderId) => {
             paymentBadge = 'REFUNDED';
         } else if (hasItemAmountDue) {
             paymentBadge = 'BALANCE DUE';
-        } else if (hasPaid || (!isPayDueOrder && hasAttended)) {
+        } else if (hasPaid || hasAttended) {
             paymentBadge = 'PAID';
         } else if (hasPending || isPayDueOrder) {
             paymentBadge = 'UNPAID';
@@ -3344,7 +3344,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         isPaid = true;
                     } else if (rawStatus === 'PAID' || rawStatus === 'SUCCESS') {
                         isPaid = true;
-                    } else if (isAttended && !isPayDuePrefix) {
+                    } else if (isAttended) {
                         isPaid = true;
                     }
                 }
@@ -3698,7 +3698,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 isPaid = true;
                             } else if (rawStatus === 'PAID' || rawStatus === 'SUCCESS') {
                                 isPaid = true;
-                            } else if (isAttended && !isPayDuePrefix) {
+                            } else if (isAttended) {
                                 isPaid = true;
                             }
                         }
