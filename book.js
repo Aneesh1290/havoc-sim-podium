@@ -1125,17 +1125,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
                 
                 if (available.length > 0) {
+                    instructorContainerInPrompt.style.display = 'grid';
+                    instructorContainerInPrompt.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+                    instructorContainerInPrompt.style.gap = '0.6rem';
                     instructorContainerInPrompt.innerHTML = available.map(inst => `
-                        <div class="pill instructor-pill" style="display:flex; flex-direction:column; align-items:center; gap:0.4rem; padding:1rem 0.8rem; border:1.5px solid #e2e8f0; border-radius:14px; cursor:pointer; color:#0f172a; text-align:center; transition: all 0.2s; box-sizing: border-box; width: 100%; min-width: 0; background:#f8fafc;" data-id="${inst.id}">
-                            ${inst.photo_url ? `<img src="${inst.photo_url}" style="width:70px;height:70px;border-radius:50%;object-fit:cover;flex-shrink:0;">` : `<div class="no-photo" style="width:70px;height:70px;border-radius:50%;background:#e2e8f0;flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:0.75rem; color:#64748b;">No Photo</div>`}
-                            <div style="flex:1; margin-top:0.3rem; width: 100%;">
-                                <div class="inst-name" style="font-weight:700; font-size:1rem; line-height:1.25; word-break: break-word; color:#0f172a;">${inst.name}</div>
-                                <div class="inst-role" style="font-size:0.78rem; color:#64748b; margin-top:3px; word-break: break-word;">${inst.role || 'Instructor'}</div>
-                                ${inst.notice_hours > 0 ? `<div class="inst-badge" style="display:inline-block; margin-top:4px; font-size:0.68rem; color:var(--accent-red, #e11d24); background:rgba(225,29,36,0.08); border:1px solid rgba(225,29,36,0.25); padding:1px 6px; border-radius:10px; font-weight:700;">🌟 ${inst.notice_hours}h Prior</div>` : ''}
+                        <div class="pill instructor-pill" style="display:flex; flex-direction:column; align-items:center; gap:0.25rem; padding:0.65rem 0.5rem; border:1.5px solid #e2e8f0; border-radius:12px; cursor:pointer; color:#0f172a; text-align:center; transition: all 0.2s; box-sizing: border-box; width: 100%; min-width: 0; background:#f8fafc;" data-id="${inst.id}">
+                            ${inst.photo_url ? `<img src="${inst.photo_url}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex-shrink:0;">` : `<div class="no-photo" style="width:48px;height:48px;border-radius:50%;background:#e2e8f0;flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:0.68rem; color:#64748b;">No Photo</div>`}
+                            <div style="flex:1; margin-top:0.15rem; width: 100%;">
+                                <div class="inst-name" style="font-weight:700; font-size:0.86rem; line-height:1.2; word-break: break-word; color:#0f172a;">${inst.name}</div>
+                                <div class="inst-role" style="font-size:0.7rem; color:#64748b; margin-top:2px; line-height:1.2; word-break: break-word;">${inst.role || 'Instructor'}</div>
+                                ${inst.notice_hours > 0 ? `<div class="inst-badge" style="display:inline-block; margin-top:3px; font-size:0.65rem; color:var(--accent-red, #e11d24); background:rgba(225,29,36,0.08); border:1px solid rgba(225,29,36,0.25); padding:1px 5px; border-radius:10px; font-weight:700;">🌟 ${inst.notice_hours}h Prior</div>` : ''}
                             </div>
-                            <div class="inst-price" style="font-weight:800; color:var(--accent-red, #e11d24); font-size:1.05rem; margin-top:0.2rem;">+ ₹${inst.fee != null ? inst.fee : 500}</div>
-                            ${inst.biography ? `<div class="inst-bio-toggle" style="margin-top: 0.6rem; font-size: 0.8rem; color: #64748b; text-decoration: underline; z-index: 2; position: relative;" onclick="event.stopPropagation(); const content = this.nextElementSibling; if(content.style.display === 'none'){content.style.display = 'block'; this.innerText = 'Hide Details';} else {content.style.display = 'none'; this.innerText = 'View Details';}">View Details</div>
-                            <div class="inst-bio-content" style="display:none; font-size:0.8rem; color:#334155; line-height:1.4; border-top:1px solid #e2e8f0; padding-top:0.6rem; margin-top:0.6rem; white-space:normal; text-align:left; width:100%; word-break: break-word;">${inst.biography}</div>` : ''}
+                            <div class="inst-price" style="font-weight:800; color:var(--accent-red, #e11d24); font-size:0.9rem; margin-top:0.1rem;">+ ₹${inst.fee != null ? inst.fee : 500}</div>
+                            ${inst.biography ? `<div class="inst-bio-toggle" style="margin-top: 0.2rem; font-size: 0.72rem; color: #64748b; text-decoration: underline; z-index: 2; position: relative;" onclick="event.stopPropagation(); const content = this.nextElementSibling; if(content.style.display === 'none'){content.style.display = 'block'; this.innerText = 'Hide Details';} else {content.style.display = 'none'; this.innerText = 'View Details';}">View Details</div>
+                            <div class="inst-bio-content" style="display:none; font-size:0.74rem; color:#334155; line-height:1.35; border-top:1px solid #e2e8f0; padding-top:0.4rem; margin-top:0.4rem; white-space:normal; text-align:left; width:100%; word-break: break-word;">${inst.biography}</div>` : ''}
                         </div>
 
                     `).join("");
