@@ -8784,6 +8784,19 @@ window.openEditBookingModal = async function(bookingId) {
     // Price & Status
     document.getElementById('editPriceInput').value = parseFloat(booking.price || 0).toFixed(2);
     document.getElementById('editStatusSelect').value = (booking.status || 'PAID').toUpperCase();
+    // Infer coupon discount multiplier from original booking price vs catalog price
+    if (window._editBookingState.applied_coupon) {
+        const initOpt = itemSelect.options[itemSelect.selectedIndex];
+        if (initOpt && initOpt.dataset.price) {
+            const is2PInit = String(booking.players) === '2';
+            const origBase = is2PInit ? (parseFloat(initOpt.dataset.twoPlayerPrice) || parseFloat(initOpt.dataset.price) * 1.5) : parseFloat(initOpt.dataset.price);
+            const origWithGst = origBase * 1.18;
+            const curPrice = parseFloat(booking.price || 0);
+            if (origWithGst > 0 && curPrice > 0 && curPrice < origWithGst) {
+                window._editBookingState.discountMultiplier = curPrice / origWithGst;
+            }
+        }
+    }
     recalculateEditPrice(true);
 
     modal.style.display = 'flex';
@@ -8805,9 +8818,13 @@ window.recalculateEditPrice = function(manualPriceEdit = false) {
             const soloPrice = parseFloat(selectedOpt.dataset.price) || 0;
             const duoPrice = parseFloat(selectedOpt.dataset.twoPlayerPrice) || (soloPrice * 1.5);
             let targetPrice = is2P ? duoPrice : soloPrice;
-            const coupon = (window._editBookingState.applied_coupon || '').toUpperCase();
-            if (coupon.includes('50')) {
-                targetPrice = targetPrice * 0.5;
+            const coupon = (window._editBookingState.applied_coupon || '').trim().toUpperCase();
+            if (coupon) {
+                if (coupon.includes('50')) {
+                    targetPrice = targetPrice * 0.5;
+                } else if (window._editBookingState.discountMultiplier && window._editBookingState.discountMultiplier < 1) {
+                    targetPrice = targetPrice * window._editBookingState.discountMultiplier;
+                }
             }
             // Add 18% GST on top of base price
             targetPrice = targetPrice * 1.18;
