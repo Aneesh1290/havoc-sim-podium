@@ -3573,7 +3573,7 @@ app.post('/api/admin/bookings/:order_id/refund', verifyToken, checkPermission('r
         }
 
         const booking = rows[0];
-        if (booking.status === 'REFUNDED') {
+        if (booking.status === 'REFUNDED' && !req.body.txn_no) {
             return res.status(400).json({ error: 'This order has already been refunded.' });
         }
         const isPaidOrder = String(booking.order_id || '').startsWith('PAID_') || booking.status === 'PAID' || booking.status === 'ATTENDED' || (booking.status === 'CANCELLED' && !String(booking.order_id || '').startsWith('PAYDUE_'));
