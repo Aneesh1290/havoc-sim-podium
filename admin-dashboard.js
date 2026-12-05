@@ -2855,6 +2855,15 @@ async function checkRole() {
         window._isSuperAdmin = isSuperAdmin;
         window._userPerms = userPerms;
 
+        if (!isSuperAdmin) {
+            const hName = document.getElementById('headerProfileName');
+            const hRole = document.getElementById('headerProfileRole');
+            const hAvatar = document.getElementById('headerProfileAvatar');
+            if (hName) hName.textContent = user.username || 'Staff';
+            if (hRole) hRole.textContent = 'Staff';
+            if (hAvatar) hAvatar.textContent = ((user.username || 'S')[0] || 'S').toUpperCase();
+        }
+
         // Granular action restrictions on Bookings view
         const exportBtn = document.getElementById('exportCsvBtn');
         if (exportBtn) {
