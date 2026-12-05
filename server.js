@@ -2046,8 +2046,8 @@ app.post('/api/admin/payment-links/:linkId/refund', verifyToken, async (req, res
         if (pl.status !== 'PAID' || !pl.icici_txn_id) return res.status(400).json({ error: 'Only PAID payment links with a valid ICICI Txn ID can be refunded.' });
 
         const refundAmount = parseFloat(pl.amount).toFixed(2);
-        const iciciBase = process.env.ICICI_API_URL || 'https://qa.phicommerce.com/pg/api/v2/initiateSale';
-        const commandUrl = iciciBase.replace(/\/v2\/initiateSale.*$/, '/command');
+        const iciciBase = ICICI_ENV === 'live' ? 'https://pgpay.icici.bank.in/pg/api' : 'https://pgpayuat.icicibank.com/tsp/pg/api';
+        const commandUrl = `${iciciBase}/command`;
 
         try {
             const refundTxnNo = ('REF_' + Date.now().toString().slice(-8) + Math.floor(100 + Math.random() * 900)).slice(0, 20);
@@ -2070,7 +2070,7 @@ app.post('/api/admin/payment-links/:linkId/refund', verifyToken, async (req, res
                 body: formBody.toString()
             });
             const iciciData = await iciciRes.json().catch(() => ({}));
-            if (iciciData.responseCode !== '0000' && iciciData.responseCode !== '000' && iciciData.respCode !== '0000') {
+            if (iciciData.responseCode !== '0000' && iciciData.responseCode !== '000' && iciciData.responseCode !== 'R1000' && (iciciData.status || '').toUpperCase() !== 'SUC') {
                 return res.status(400).json({ error: iciciData.respDescription || iciciData.responseMessage || JSON.stringify(iciciData) || 'ICICI refund failed' });
             }
 
