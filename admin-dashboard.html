@@ -4975,6 +4975,33 @@
                 </div>
             </div>
 
+            <!-- Desk WhatsApp Payment Link Settings -->
+            <div class="data-card" style="max-width: 920px; margin-top: 1.5rem;">
+                <h3 style="margin: 0 0 0.35rem 0; color: #fff; display: flex; align-items: center; gap: 8px;">
+                    <span>💬</span> Desk WhatsApp Payment Link
+                </h3>
+                <p style="color: var(--muted); font-size: 0.85rem; margin: 0 0 1.2rem 0;">
+                    Allow check-in desk staff to generate and dispatch secure online payment links directly to customers via WhatsApp.
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Brand Name (Variable {{2}})</label>
+                        <input type="text" id="deskPayLinkBrand" value="Havoc Sim Podium" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.9rem; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Interakt Template Name</label>
+                        <input type="text" id="deskPayLinkTemplate" value="havoc_payment_link" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.9rem; box-sizing: border-box;">
+                    </div>
+                </div>
+                <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem 1rem; font-size: 0.78rem; color: var(--muted); margin-bottom: 1rem;">
+                    <strong style="display: block; color: var(--text-primary, #fff); margin-bottom: 0.35rem;">Template Variables Mapping:</strong>
+                    {{1}} &rarr; Customer Name &nbsp;|&nbsp; {{2}} &rarr; Brand Name &nbsp;|&nbsp; {{3}} &rarr; Amount Due &nbsp;|&nbsp; {{4}} &rarr; Secure Payment Link URL
+                </div>
+                <div style="text-align: right;">
+                    <button type="button" id="saveDeskPayLinkBtn" onclick="saveDeskPayLinkSettings()" class="btn" style="background: #10B981; color: #fff; border: none; padding: 0.65rem 1.35rem; border-radius: 10px; font-weight: 700; cursor: pointer;">✓ Save Payment Link Settings</button>
+                </div>
+            </div>
+
             <!-- Advance Booking Notifications Settings -->
             <div class="data-card" style="max-width: 920px; margin-top: 1.5rem;">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem;">

@@ -10106,3 +10106,45 @@ window.runAdminUpcomingAlertsNow = async function() {
 };
 
 document.addEventListener('DOMContentLoaded', loadAdminAlertSettings);
+
+async function loadDeskPayLinkSettings() {
+    try {
+        const res = await fetchAuth('/api/admin/desk-paylink-settings');
+        if (!res.ok) return;
+        const data = await res.json();
+        const b = document.getElementById('deskPayLinkBrand');
+        const t = document.getElementById('deskPayLinkTemplate');
+        if (b && data.brand) b.value = data.brand;
+        if (t && data.template) t.value = data.template;
+        if (data.defaultPaymentMethod) {
+            const radio = document.querySelector(`input[name="defaultPaymentMethod"][value="${data.defaultPaymentMethod}"]`);
+            if (radio) radio.checked = true;
+        }
+    } catch (e) {}
+}
+
+window.saveDeskPayLinkSettings = async function() {
+    const btn = document.getElementById('saveDeskPayLinkBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try {
+        const defaultPaymentMethod = document.querySelector('input[name="defaultPaymentMethod"]:checked')?.value || 'online';
+        const res = await fetchAuth('/api/admin/desk-paylink-settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                brand: document.getElementById('deskPayLinkBrand')?.value || 'Havoc Sim Podium',
+                template: document.getElementById('deskPayLinkTemplate')?.value || 'havoc_payment_link',
+                defaultPaymentMethod
+            })
+        });
+        if (res.ok) alert('Desk Payment Link settings saved!');
+        else alert('Failed to save Desk Payment Link settings.');
+    } catch (e) {
+        alert('Network error saving Desk Payment Link settings.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+document.addEventListener('DOMContentLoaded', loadDeskPayLinkSettings);

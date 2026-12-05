@@ -2032,6 +2032,31 @@ app.post('/api/admin/advance-notification-test', verifyToken, verifySuperAdmin, 
     }
 });
 
+app.get('/api/admin/desk-paylink-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    db.all("SELECT key, value FROM settings WHERE key IN ('desk_paylink_brand', 'desk_paylink_template', 'default_payment_method')", [], (err, rows) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        const map = {};
+        (rows || []).forEach(r => { map[r.key] = r.value; });
+        res.json({
+            brand: map.desk_paylink_brand || 'Havoc Sim Podium',
+            template: map.desk_paylink_template || 'havoc_payment_link',
+            defaultPaymentMethod: map.default_payment_method || 'online'
+        });
+    });
+});
+
+app.post('/api/admin/desk-paylink-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    const pairs = [
+        ['desk_paylink_brand', String(req.body.brand || 'Havoc Sim Podium').trim()],
+        ['desk_paylink_template', String(req.body.template || 'havoc_payment_link').trim()]
+    ];
+    if (req.body.defaultPaymentMethod) {
+        pairs.push(['default_payment_method', String(req.body.defaultPaymentMethod)]);
+    }
+    pairs.forEach(([k, v]) => db.run("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", [k, v]));
+    res.json({ success: true });
+});
+
 app.get('/api/admin/admin-alert-settings', verifyToken, verifySuperAdmin, (req, res) => {
     db.all("SELECT key, value FROM settings WHERE key IN ('admin_alert_prior_enabled', 'admin_alert_instant_enabled', 'admin_alert_consolidated', 'admin_alert_lead_minutes', 'admin_alert_brand', 'admin_alert_template')", [], (err, rows) => {
         if (err) return res.status(500).json({ error: 'Database error' });
