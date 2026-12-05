@@ -9410,7 +9410,7 @@ app.listen(PORT, () => {
                 if (!bErr && rows && rows.length > 0) {
                     try { notifyAssignedInstructors(rows); } catch (e) {}
                 }
-                db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('resent_173_174_inst_alert', '1')", [], () => { });
+                db.run("INSERT INTO settings (key, value) VALUES ('resent_173_174_inst_alert', '1') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [], () => { });
             });
         }
     });
