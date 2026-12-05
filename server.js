@@ -2130,7 +2130,7 @@ app.post('/api/admin/pilot-notification-test', verifyToken, verifySuperAdmin, as
                 template: {
                     name: templateName,
                     languageCode: 'en',
-                    bodyValues: ['Test Pilot', '+91 9876543210', '#PILOT_TEST', 'Flight Sim Pro', 'Tomorrow 4:00 PM']
+                    bodyValues: ['Test Pilot', '#PILOT_TEST', 'Flight Sim Pro (Tomorrow 4:00 PM)', 'Dec 5 (Fri)']
                 }
             })
         });
@@ -9098,7 +9098,7 @@ app.post('/api/pilot/checkout-confirm', async (req, res) => {
                                     template: {
                                         name: tpl,
                                         languageCode: 'en',
-                                        bodyValues: [first.customer_name || 'Pilot', first.customer_phone || '-', `#${confirmedOrderId}`, slotsSummary, first.booking_date || '-']
+                                        bodyValues: [first.customer_name || 'Pilot', `#${confirmedOrderId}`, slotsSummary, first.booking_date || '-']
                                     }
                                 })
                             }).catch(() => {});
