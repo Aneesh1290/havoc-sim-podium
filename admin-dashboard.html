@@ -5182,9 +5182,12 @@
                     <button type="button" onclick="addPilotNotifPhone()" class="btn" style="background: #0ea5e9; color: #fff; border: none; padding: 0.65rem 1.1rem; border-radius: 8px; font-weight: 700; cursor: pointer;">+ Add Number</button>
                 </div>
                 <div id="pilotNotifPhonesList" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem;"></div>
-                <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap;">
-                    <input type="text" id="pilotNotifTestPhone" placeholder="Test phone (+91 9876543210)" style="flex: 1; min-width: 200px; padding: 0.55rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.85rem;">
-                    <button type="button" id="pilotNotifTestBtn" onclick="sendTestPilotNotif()" class="btn" style="background: #10B981; color: #fff; border: none; padding: 0.55rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.82rem;">✈️ Send Test</button>
+                <div style="padding: 0.9rem 1rem; border-radius: 10px; border: 1px solid rgba(14,165,233,0.28); background: rgba(14,165,233,0.05); margin-bottom: 1.25rem;">
+                    <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.45rem;">Test Pilot Notification (Send to Phone)</label>
+                    <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                        <input type="text" id="pilotNotifTestPhone" placeholder="+91 9876543210" style="flex: 1; min-width: 200px; padding: 0.6rem 0.85rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.85rem;">
+                        <button type="button" id="pilotNotifTestBtn" onclick="sendTestPilotNotif()" class="btn" style="background: #10B981; color: #fff; border: none; padding: 0.6rem 1.1rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.82rem;">✈️ Send Test</button>
+                    </div>
                 </div>
                 <div style="text-align: right;">
                     <button type="button" id="savePilotNotifBtn" onclick="savePilotNotifSettings()" class="btn" style="background: #0ea5e9; color: #fff; border: none; padding: 0.65rem 1.35rem; border-radius: 10px; font-weight: 700; cursor: pointer;">✓ Save Pilot Notification Settings</button>
@@ -5221,9 +5224,12 @@
                         <input type="text" id="instReminderTemplate" value="havoc_instructor_reminder" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.9rem; box-sizing: border-box;">
                     </div>
                 </div>
-                <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap;">
-                    <input type="text" id="instReminderTestPhone" placeholder="Test phone (+91 9876543210)" style="flex: 1; min-width: 200px; padding: 0.55rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.85rem;">
-                    <button type="button" id="instReminderTestBtn" onclick="sendTestInstReminder()" class="btn" style="background: #10B981; color: #fff; border: none; padding: 0.55rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.82rem;">✈️ Send Test</button>
+                <div style="padding: 0.9rem 1rem; border-radius: 10px; border: 1px solid rgba(245,158,11,0.28); background: rgba(245,158,11,0.05); margin-bottom: 1.25rem;">
+                    <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.45rem;">Test Instructor Reminder (Send to Phone)</label>
+                    <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                        <input type="text" id="instReminderTestPhone" placeholder="+91 9876543210" style="flex: 1; min-width: 200px; padding: 0.6rem 0.85rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.85rem;">
+                        <button type="button" id="instReminderTestBtn" onclick="sendTestInstReminder()" class="btn" style="background: #10B981; color: #fff; border: none; padding: 0.6rem 1.1rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.82rem;">✈️ Send Test</button>
+                    </div>
                 </div>
                 <div style="text-align: right;">
                     <button type="button" id="saveInstReminderBtn" onclick="saveInstReminderSettings()" class="btn" style="background: #f59e0b; color: #000; border: none; padding: 0.65rem 1.35rem; border-radius: 10px; font-weight: 700; cursor: pointer;">✓ Save Instructor Reminder Settings</button>
