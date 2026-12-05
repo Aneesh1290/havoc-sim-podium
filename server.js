@@ -6851,12 +6851,24 @@ const logPaymentGatewayAudit = (gateway, payload, req, status, responseCode, amo
 };
 
 // Unified Callback Route: supports POST & GET (Handles browser redirects AND ICICI S2S server advice)
+const _inFlightIciciCallbacks = new Set();
+
 const handleIciciCallbackRequest = async (req, res) => {
+    let lockedOrderId = null;
     try {
         const payload = parseCallbackPayload(req);
         console.log(`[ICICI S2S/Callback] Received ${req.method} advice/callback:`, payload);
 
         const baseOrderId = payload.merchantTxnNo || payload.originalTxnNo || null;
+        if (baseOrderId) {
+            if (_inFlightIciciCallbacks.has(baseOrderId)) {
+                console.log(`[ICICI S2S/Callback] Duplicate concurrent callback ignored for ${baseOrderId}`);
+                if (req.method === 'POST') return res.status(200).send('OK');
+                return res.redirect(`/confirmation.html?orderId=${encodeURIComponent(baseOrderId)}`);
+            }
+            _inFlightIciciCallbacks.add(baseOrderId);
+            lockedOrderId = baseOrderId;
+        }
         const txnID = payload.txnID || payload.paymentID || null;
         const responseCode = payload.responseCode || payload.respCode || null;
         const statusVal = (payload.status || '').toUpperCase();
@@ -6962,6 +6974,8 @@ const handleIciciCallbackRequest = async (req, res) => {
             return res.redirect('/checkout.html?error=Error processing payment callback');
         }
         return res.status(500).json({ error: 'Internal callback processing error' });
+    } finally {
+        if (lockedOrderId) _inFlightIciciCallbacks.delete(lockedOrderId);
     }
 };
 
