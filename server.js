@@ -1968,6 +1968,14 @@ app.put('/api/admin/instructors/:id', verifyToken, verifySuperAdmin, upload.sing
     });
 });
 
+app.patch('/api/admin/instructors/:id/multi-sim', verifyToken, verifySuperAdmin, (req, res) => {
+    const val = req.body.allow_multi_sim ? 1 : 0;
+    db.run("UPDATE instructors SET allow_multi_sim = ? WHERE id = ?", [val, req.params.id], (err) => {
+        if (err) return res.status(500).json({ error: 'Failed to update multi-sim setting' });
+        res.json({ success: true, allow_multi_sim: val });
+    });
+});
+
 app.post('/api/admin/instructors/:id/reset-password', verifyToken, verifySuperAdmin, async (req, res) => {
     try {
         const hash = await bcrypt.hash('havoc123', 10);
