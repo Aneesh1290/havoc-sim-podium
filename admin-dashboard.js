@@ -8870,7 +8870,10 @@ window.recalculateEditPrice = function(manualPriceEdit = false) {
     const amountEl = document.getElementById('editExtraDueAmount');
 
     if (!manualPriceEdit && itemSelect && priceInput) {
-        const selectedOpt = itemSelect.options[itemSelect.selectedIndex];
+        if (String(window._editBookingState.order_id || '').includes('_FZ_')) {
+            priceInput.value = '0.00';
+        } else {
+            const selectedOpt = itemSelect.options[itemSelect.selectedIndex];
         if (selectedOpt && selectedOpt.dataset.price) {
             const is2P = playersSelect && playersSelect.value === '2';
             const soloPrice = parseFloat(selectedOpt.dataset.price) || 0;
@@ -8889,6 +8892,7 @@ window.recalculateEditPrice = function(manualPriceEdit = false) {
             if (targetPrice > 0) {
                 priceInput.value = targetPrice.toFixed(2);
             }
+        }
         }
     }
 

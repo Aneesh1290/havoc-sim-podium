@@ -9394,5 +9394,6 @@ app.listen(PORT, () => {
     db.run("UPDATE bookings SET refund_id = '4000005093021, 3000005094180' WHERE order_id LIKE 'PAID_SP_169%' AND refund_id = '3000005094180'", [], () => { });
     db.run("ALTER TABLE instructors ADD COLUMN allow_multi_sim INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN instructor_reminded INTEGER DEFAULT 0", () => { });
+    db.run("UPDATE bookings SET price = 0, amount_due = 0 WHERE order_id LIKE 'PAID_FZ_221%'", () => { });
 });
 
