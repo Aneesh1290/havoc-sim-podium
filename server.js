@@ -4049,7 +4049,7 @@ async function sendInstructorBookingWhatsApp({ instructorName, instructorPhone, 
         return;
     }
 
-    const templateName = process.env.INTERAKT_INSTRUCTOR_TEMPLATE || "sim_podium_instructor_booking_alert";
+    const templateName = process.env.INTERAKT_INSTRUCTOR_TEMPLATE || "sim_podium_instructor_booking_alert_";
     const instName = (instructorName || "Instructor").trim();
     const student = (studentName || "Student").trim();
     const formattedSession = String(sessionDetails || "Simulator Session").trim();
