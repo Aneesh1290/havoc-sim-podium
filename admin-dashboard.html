@@ -5070,9 +5070,71 @@
                 </div>
 
                 <div
-                    style="margin-top: 1rem; text-align: right; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 1rem;">
+                    style="margin-top: 1rem; text-align: right; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 1rem; margin-bottom: 1.5rem;">
                     <button class="btn btn-gold" id="saveAdminPhonesBtn" onclick="saveAdminNotificationPhones()">Save
                         Notification Numbers</button>
+                </div>
+
+                <!-- Admin Alert Mode & Templates -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; padding: 1rem; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.02); margin-bottom: 1.25rem;">
+                    <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="adminAlertPriorEnabled" checked style="margin-top: 3px; accent-color: #8b5cf6;">
+                        <span><strong style="display: block; font-size: 0.85rem;">30-Min Prior Upcoming Reminders</strong><small style="color: var(--muted);">Alert admins before the customer's scheduled arrival time slot.</small></span>
+                    </label>
+                    <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="adminAlertInstantEnabled" style="margin-top: 3px; accent-color: #8b5cf6;">
+                        <span><strong style="display: block; font-size: 0.85rem;">Instant Booking Alerts</strong><small style="color: var(--muted);">Alert admins immediately when an order is created or paid online.</small></span>
+                    </label>
+                    <label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; grid-column: 1 / -1;">
+                        <input type="checkbox" id="adminAlertConsolidated" checked style="margin-top: 3px; accent-color: #8b5cf6;">
+                        <span><strong style="display: block; font-size: 0.85rem;">Consolidated Slot Summary (Recommended)</strong><small style="color: var(--muted);">Send admins 1 combined summary message with the full roster instead of separate chimes.</small></span>
+                    </label>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Reminder Lead Time</label>
+                        <select id="adminAlertLeadMinutes" style="width: 100%; padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.88rem;">
+                            <option value="15">15 Minutes Before Slot</option>
+                            <option value="30" selected>30 Minutes Before Slot (Recommended)</option>
+                            <option value="45">45 Minutes Before Slot</option>
+                            <option value="60">60 Minutes Before Slot</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Brand Name (Variable {{1}})</label>
+                        <input type="text" id="adminAlertBrand" value="Havoc Sim Podium" style="width: 100%; padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.88rem; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Single / Summary Template</label>
+                        <input type="text" id="adminAlertTemplate" value="havoc_admin_booking_reminder" style="width: 100%; padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.88rem; box-sizing: border-box;">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+                    <div style="padding: 0.9rem; border-radius: 10px; border: 1px solid rgba(139,92,246,0.3); background: rgba(139,92,246,0.06);">
+                        <div style="font-size: 0.82rem; font-weight: 700; margin-bottom: 0.5rem;">📱 Test WhatsApp Alert</div>
+                        <div style="display: flex; gap: 0.75rem; font-size: 0.75rem; margin-bottom: 0.6rem; flex-wrap: wrap;">
+                            <label><input type="radio" name="adminAlertTestMode" value="consolidated" checked> Consolidated Slot</label>
+                            <label><input type="radio" name="adminAlertTestMode" value="single"> Single Booking</label>
+                            <label><input type="radio" name="adminAlertTestMode" value="instant"> Instant</label>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <input type="text" id="adminAlertTestPhone" placeholder="+91 9876543210" style="flex: 1; padding: 0.5rem 0.7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.85rem;">
+                            <button type="button" id="adminAlertTestBtn" onclick="sendTestAdminAlert()" class="btn" style="background: #8b5cf6; color: #fff; border: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.8rem;">✈️ Send Test</button>
+                        </div>
+                    </div>
+                    <div style="padding: 0.9rem; border-radius: 10px; border: 1px solid rgba(139,92,246,0.3); background: rgba(139,92,246,0.06); display: flex; flex-direction: column; justify-content: space-between;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+                            <strong style="font-size: 0.82rem;">🕒 Upcoming Alerts Poller</strong>
+                            <button type="button" id="runAdminPollerBtn" onclick="runAdminUpcomingAlertsNow()" class="btn" style="background: rgba(139,92,246,0.18); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.4); padding: 0.35rem 0.75rem; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">↻ Run Check Now</button>
+                        </div>
+                        <div style="font-size: 0.75rem; color: var(--muted); margin-top: 0.5rem;">Cron Endpoint: <code style="font-family: monospace;">GET /api/cron/admin-upcoming-alerts</code></div>
+                    </div>
+                </div>
+
+                <div style="text-align: right;">
+                    <button type="button" id="saveAdminAlertSettingsBtn" onclick="saveAdminAlertSettings()" class="btn" style="background: #8b5cf6; color: #fff; border: none; padding: 0.65rem 1.35rem; border-radius: 10px; font-weight: 700; cursor: pointer;">✓ Save Admin Alert Settings</button>
                 </div>
             </div>
 

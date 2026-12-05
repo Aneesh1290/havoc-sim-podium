@@ -10016,3 +10016,93 @@ window.sendTestAdvanceNotification = async function() {
 };
 
 document.addEventListener('DOMContentLoaded', loadAdvanceNotificationSettings);
+
+async function loadAdminAlertSettings() {
+    try {
+        const res = await fetchAuth('/api/admin/admin-alert-settings');
+        if (!res.ok) return;
+        const data = await res.json();
+        const prior = document.getElementById('adminAlertPriorEnabled');
+        const instant = document.getElementById('adminAlertInstantEnabled');
+        const cons = document.getElementById('adminAlertConsolidated');
+        const lead = document.getElementById('adminAlertLeadMinutes');
+        const brand = document.getElementById('adminAlertBrand');
+        const tpl = document.getElementById('adminAlertTemplate');
+        if (prior) prior.checked = !!data.priorEnabled;
+        if (instant) instant.checked = !!data.instantEnabled;
+        if (cons) cons.checked = !!data.consolidated;
+        if (lead && data.leadMinutes) lead.value = String(data.leadMinutes);
+        if (brand && data.brand) brand.value = data.brand;
+        if (tpl && data.template) tpl.value = data.template;
+    } catch (e) {}
+}
+
+window.saveAdminAlertSettings = async function() {
+    const btn = document.getElementById('saveAdminAlertSettingsBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try {
+        const res = await fetchAuth('/api/admin/admin-alert-settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                priorEnabled: !!document.getElementById('adminAlertPriorEnabled')?.checked,
+                instantEnabled: !!document.getElementById('adminAlertInstantEnabled')?.checked,
+                consolidated: !!document.getElementById('adminAlertConsolidated')?.checked,
+                leadMinutes: document.getElementById('adminAlertLeadMinutes')?.value || 30,
+                brand: document.getElementById('adminAlertBrand')?.value || 'Havoc Sim Podium',
+                template: document.getElementById('adminAlertTemplate')?.value || 'havoc_admin_booking_reminder'
+            })
+        });
+        if (res.ok) alert('Admin alert settings saved!');
+        else alert('Failed to save admin alert settings.');
+    } catch (e) {
+        alert('Network error saving admin alert settings.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+window.sendTestAdminAlert = async function() {
+    const phone = document.getElementById('adminAlertTestPhone')?.value.trim();
+    if (!phone) return alert('Please enter a phone number to send the test alert.');
+    const btn = document.getElementById('adminAlertTestBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    try {
+        const res = await fetchAuth('/api/admin/admin-alert-test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                phone,
+                brand: document.getElementById('adminAlertBrand')?.value || 'Havoc Sim Podium',
+                template: document.getElementById('adminAlertTemplate')?.value || 'havoc_admin_booking_reminder'
+            })
+        });
+        const data = await res.json();
+        if (res.ok) alert(data.message || 'Test alert sent!');
+        else alert(data.error || 'Failed to send test alert.');
+    } catch (e) {
+        alert('Network error sending test alert.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+window.runAdminUpcomingAlertsNow = async function() {
+    const btn = document.getElementById('runAdminPollerBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Checking...'; }
+    try {
+        const res = await fetch('/api/cron/admin-upcoming-alerts');
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) alert(data.message || 'Upcoming alerts check completed!');
+        else alert(data.error || 'Failed to run upcoming alerts check.');
+    } catch (e) {
+        alert('Network error running upcoming alerts check.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+document.addEventListener('DOMContentLoaded', loadAdminAlertSettings);
