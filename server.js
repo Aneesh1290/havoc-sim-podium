@@ -1174,7 +1174,8 @@ app.post('/api/admin/settings/features', verifyToken, (req, res) => {
 app.post('/api/admin/login', (req, res) => {
     const { username, password, token } = req.body;
 
-    db.get("SELECT * FROM admin_auth WHERE username = ?", [username], async (err, user) => {
+    const cleanUser = String(username || '').trim();
+    db.get("SELECT * FROM admin_auth WHERE LOWER(TRIM(username)) = LOWER(?)", [cleanUser], async (err, user) => {
         if (err || !user) return res.status(401).json({ error: 'Invalid credentials.' });
 
         const match = await bcrypt.compare(password, user.password_hash);
