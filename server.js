@@ -9417,16 +9417,5 @@ app.listen(PORT, () => {
     db.run("ALTER TABLE instructors ADD COLUMN allow_multi_sim INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN instructor_reminded INTEGER DEFAULT 0", () => { });
     db.run("UPDATE bookings SET price = 0, amount_due = 0 WHERE order_id LIKE 'PAID_FZ_221%'", [], () => { });
-    // One-time resend of instructor WhatsApp alerts for PAID_SP_173 and PAID_SP_174
-    db.get("SELECT value FROM settings WHERE key = 'resent_173_174_inst_alert'", [], (err, row) => {
-        if (!err && (!row || row.value !== '1')) {
-            db.all("SELECT * FROM bookings WHERE order_id LIKE 'PAID_SP_173%' OR order_id LIKE 'PAID_SP_174%'", [], (bErr, rows) => {
-                if (!bErr && rows && rows.length > 0) {
-                    try { notifyAssignedInstructors(rows); } catch (e) {}
-                }
-                db.run("INSERT INTO settings (key, value) VALUES ('resent_173_174_inst_alert', '1') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [], () => { });
-            });
-        }
-    });
 });
 
