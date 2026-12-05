@@ -2950,6 +2950,8 @@ window.showAddInstructorModal = function() {
     if (pwInput) pwInput.value = '';
     const noticeSelect = document.getElementById('instructorNoticeHours');
     if (noticeSelect) noticeSelect.value = '0';
+    const multiSimCb = document.getElementById('instructorAllowMultiSim');
+    if (multiSimCb) multiSimCb.checked = false;
     document.getElementById('instructorModalTitle').innerText = 'Add Instructor';
     const switchToAddBtn = document.getElementById('switchToAddBtn');
     if (switchToAddBtn) switchToAddBtn.style.display = 'none';
@@ -3005,6 +3007,8 @@ window.editInstructor = function(inst) {
     document.getElementById('instructorFee').value = inst.fee != null ? inst.fee : 500;
     const noticeSelect = document.getElementById('instructorNoticeHours');
     if (noticeSelect) noticeSelect.value = String(inst.notice_hours != null ? inst.notice_hours : 0);
+    const multiSimCb = document.getElementById('instructorAllowMultiSim');
+    if (multiSimCb) multiSimCb.checked = !!inst.allow_multi_sim;
     document.getElementById('instructorBio').value = inst.biography || '';
     document.getElementById('instructorModalTitle').innerText = 'Edit Instructor';
     const switchToAddBtn = document.getElementById('switchToAddBtn');
@@ -3083,6 +3087,7 @@ if (instructorForm) {
         formData.append('status', document.getElementById('instructorStatus').value);
         formData.append('fee', document.getElementById('instructorFee').value || 500);
         formData.append('notice_hours', document.getElementById('instructorNoticeHours')?.value || 0);
+        formData.append('allow_multi_sim', document.getElementById('instructorAllowMultiSim')?.checked ? '1' : '0');
         formData.append('biography', document.getElementById('instructorBio').value);
         
         const pw = document.getElementById('instructorPassword')?.value.trim();

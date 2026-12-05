@@ -1834,7 +1834,7 @@ app.get('/api/available-instructors', (req, res) => {
 
             const availableInstructors = instructors.filter(i => {
                 if ((i.status || '').toLowerCase() !== 'available') return false;
-                if (bookedInstructorIds.includes(i.id)) return false;
+                if (!i.allow_multi_sim && bookedInstructorIds.includes(i.id)) return false;
 
                 // Check Notice Hours Requirement (e.g. 48 hours prior)
                 const requiredNoticeHours = parseInt(i.notice_hours, 10) || 0;
@@ -1907,7 +1907,7 @@ app.get('/api/available-instructors', (req, res) => {
 });
 
 app.post('/api/admin/instructors', verifyToken, verifySuperAdmin, upload.single('image'), async (req, res) => {
-    const { name, username, age, role, key_achievement, status, biography, fee, email, phone, simulator_type, password, notice_hours } = req.body;
+    const { name, username, age, role, key_achievement, status, biography, fee, email, phone, simulator_type, password, notice_hours, allow_multi_sim } = req.body;
     let photo_url = null;
     if (req.file) {
         const base64Data = req.file.buffer.toString('base64');
@@ -1920,9 +1920,10 @@ app.post('/api/admin/instructors', verifyToken, verifySuperAdmin, upload.single(
         ? username.trim().toLowerCase()
         : (email ? email.split('@')[0].toLowerCase() : name.toLowerCase().replace(/\s+/g, ''));
     const noticeHoursVal = parseInt(notice_hours, 10) || 0;
+    const allowMultiSimVal = (allow_multi_sim === '1' || allow_multi_sim === 'true' || allow_multi_sim === true || allow_multi_sim === 1) ? 1 : 0;
 
-    db.run("INSERT INTO instructors (name, username, age, role, key_achievement, status, biography, photo_url, fee, email, phone, simulator_type, password_hash, must_change_password, notice_hours) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        [name, finalUsername, age || null, role, key_achievement, status || 'Available', biography, photo_url, fee != null ? parseFloat(fee) : 500, email, phone, simulator_type || 'All', password_hash, mustChange, noticeHoursVal],
+    db.run("INSERT INTO instructors (name, username, age, role, key_achievement, status, biography, photo_url, fee, email, phone, simulator_type, password_hash, must_change_password, notice_hours, allow_multi_sim) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [name, finalUsername, age || null, role, key_achievement, status || 'Available', biography, photo_url, fee != null ? parseFloat(fee) : 500, email, phone, simulator_type || 'All', password_hash, mustChange, noticeHoursVal, allowMultiSimVal],
         function (err) {
             if (err) return res.status(500).json({ error: 'Failed to add instructor' });
             res.json({ success: true, id: this.lastID });
@@ -1931,14 +1932,15 @@ app.post('/api/admin/instructors', verifyToken, verifySuperAdmin, upload.single(
 });
 
 app.put('/api/admin/instructors/:id', verifyToken, verifySuperAdmin, upload.single('image'), async (req, res) => {
-    const { name, username, age, role, key_achievement, status, biography, fee, email, phone, simulator_type, password, notice_hours } = req.body;
+    const { name, username, age, role, key_achievement, status, biography, fee, email, phone, simulator_type, password, notice_hours, allow_multi_sim } = req.body;
     const feeVal = fee != null ? parseFloat(fee) : 500;
     const simTypeVal = simulator_type || 'All';
     const finalUsername = username && username.trim() ? username.trim().toLowerCase() : null;
     const noticeHoursVal = parseInt(notice_hours, 10) || 0;
+    const allowMultiSimVal = (allow_multi_sim === '1' || allow_multi_sim === 'true' || allow_multi_sim === true || allow_multi_sim === 1) ? 1 : 0;
 
-    let query = "UPDATE instructors SET name=?, username=?, age=?, role=?, key_achievement=?, status=?, biography=?, fee=?, email=?, phone=?, simulator_type=?, notice_hours=?";
-    let params = [name, finalUsername, age || null, role, key_achievement, status || 'Available', biography, feeVal, email, phone, simTypeVal, noticeHoursVal];
+    let query = "UPDATE instructors SET name=?, username=?, age=?, role=?, key_achievement=?, status=?, biography=?, fee=?, email=?, phone=?, simulator_type=?, notice_hours=?, allow_multi_sim=?";
+    let params = [name, finalUsername, age || null, role, key_achievement, status || 'Available', biography, feeVal, email, phone, simTypeVal, noticeHoursVal, allowMultiSimVal];
 
     if (password && password.trim()) {
         const hash = await bcrypt.hash(password.trim(), 10);
@@ -9076,6 +9078,6 @@ app.listen(PORT, () => {
 
     // One-time self-healing fix for Order #PAID_SP_160 (Mohan Achar) has concluded.
     db.run("UPDATE bookings SET refund_id = '4000005093021, 3000005094180' WHERE order_id LIKE 'PAID_SP_169%' AND refund_id = '3000005094180'", [], () => { });
-    db.run("UPDATE bookings SET icici_txn_id = '4000005063891', payment_transactions = ? WHERE order_id LIKE 'PAID_SP_167%'", [JSON.stringify([{ txn_id: '4000005068910', amount: 118, method: 'Payment Link' }])], () => { });
+    db.run("ALTER TABLE instructors ADD COLUMN allow_multi_sim INTEGER DEFAULT 0", () => { });
 });
 
