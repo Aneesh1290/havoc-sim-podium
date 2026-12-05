@@ -66,7 +66,7 @@ async function fetchAuth(url, options = {}) {
         ...options.headers
     };
     const res = await fetch(`${BACKEND_URL}${url}`, { ...options, headers });
-    if (res.status === 401 || res.status === 403) {
+    if (res.status === 401) {
         localStorage.removeItem('admin_token');
         window.location.href = "/admin-login";
     }
