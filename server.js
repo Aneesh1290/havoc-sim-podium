@@ -2074,8 +2074,9 @@ app.post('/api/admin/payment-links/:linkId/refund', verifyToken, async (req, res
                 return res.status(400).json({ error: iciciData.respDescription || iciciData.responseMessage || JSON.stringify(iciciData) || 'ICICI refund failed' });
             }
 
-            db.run("UPDATE payment_links SET status = 'REFUNDED' WHERE link_id = ?", [linkId], () => {
-                res.json({ success: true, message: `Refunded ₹${refundAmount} for #${linkId}` });
+            const finalRefundId = iciciData.txnID || refundTxnNo;
+            db.run("UPDATE payment_links SET status = 'REFUNDED', refund_id = ? WHERE link_id = ?", [finalRefundId, linkId], () => {
+                res.json({ success: true, refund_id: finalRefundId, message: `Refunded ₹${refundAmount} for #${linkId} (Refund Txn: ${finalRefundId})` });
             });
         } catch (e) {
             res.status(500).json({ error: e.message || 'Refund request failed' });
@@ -9461,6 +9462,7 @@ app.listen(PORT, () => {
     db.run("UPDATE bookings SET refund_id = '4000005093021, 3000005094180' WHERE order_id LIKE 'PAID_SP_169%' AND refund_id = '3000005094180'", [], () => { });
     db.run("ALTER TABLE instructors ADD COLUMN allow_multi_sim INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN instructor_reminded INTEGER DEFAULT 0", () => { });
+    db.run("ALTER TABLE payment_links ADD COLUMN refund_id TEXT", () => { });
     db.run("UPDATE bookings SET price = 0, amount_due = 0 WHERE order_id LIKE 'PAID_FZ_221%'", [], () => { });
 });
 

@@ -5836,6 +5836,10 @@ window.renderPaymentLinksPageHistory = () => {
                         <div style="font-size: 0.75rem; color: var(--gold); margin-top: 4px; font-family: monospace;">
                             Txn ID: <strong style="color: #fff; user-select: all;">${pl.icici_txn_id}</strong>
                         </div>` : ''}
+                        ${pl.refund_id ? `
+                        <div style="font-size: 0.75rem; color: #ef4444; margin-top: 2px; font-family: monospace;">
+                            Refund Txn ID: <strong style="color: #ef4444; user-select: all;">${pl.refund_id}</strong>
+                        </div>` : ''}
                     </div>
                     <div style="display: flex; gap: 8px; flex-shrink: 0;">
                         <button class="btn" onclick="navigator.clipboard.writeText('${fullUrl}').then(() => alert('Link copied to clipboard!'))" style="background: rgba(255,255,255,0.08); color: #fff; border: 1px solid var(--border); font-size: 0.82rem; padding: 0.45rem 0.85rem; border-radius: 8px; cursor: pointer;">📋 Copy</button>
