@@ -1968,6 +1968,70 @@ app.put('/api/admin/instructors/:id', verifyToken, verifySuperAdmin, upload.sing
     });
 });
 
+app.get('/api/admin/advance-notification-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    db.all("SELECT key, value FROM settings WHERE key IN ('advance_notification_hours', 'advance_notification_brand', 'advance_notification_template')", [], (err, rows) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        const map = {};
+        (rows || []).forEach(r => { map[r.key] = r.value; });
+        res.json({
+            hours: parseInt(map.advance_notification_hours, 10) || 24,
+            brand: map.advance_notification_brand || 'Havoc Sim Podium',
+            template: map.advance_notification_template || 'havoc_advance_booking_reminder'
+        });
+    });
+});
+
+app.post('/api/admin/advance-notification-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    const hours = String(parseInt(req.body.hours, 10) || 24);
+    const brand = String(req.body.brand || 'Havoc Sim Podium').trim();
+    const template = String(req.body.template || 'havoc_advance_booking_reminder').trim();
+    const pairs = [
+        ['advance_notification_hours', hours],
+        ['advance_notification_brand', brand],
+        ['advance_notification_template', template]
+    ];
+    pairs.forEach(([k, v]) => {
+        db.run("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", [k, v]);
+    });
+    res.json({ success: true, hours: parseInt(hours, 10), brand, template });
+});
+
+app.post('/api/admin/advance-notification-test', verifyToken, verifySuperAdmin, async (req, res) => {
+    const rawPhone = String(req.body.phone || '').replace(/\D/g, '');
+    if (rawPhone.length < 10) return res.status(400).json({ error: 'Enter a valid 10-digit phone number.' });
+    const phoneNumber = rawPhone.slice(-10);
+    const countryCode = rawPhone.length > 10 ? `+${rawPhone.slice(0, rawPhone.length - 10)}` : '+91';
+    const interaktApiKey = process.env.INTERAKT_API_KEY;
+    if (!interaktApiKey) return res.status(400).json({ error: 'INTERAKT_API_KEY is not configured on the server.' });
+
+    const brand = String(req.body.brand || 'Havoc Sim Podium').trim();
+    const templateName = String(req.body.template || 'havoc_advance_booking_reminder').trim();
+    try {
+        const response = await fetch('https://api.interakt.ai/v1/public/message/', {
+            method: 'POST',
+            headers: { 'Authorization': `Basic ${interaktApiKey.trim()}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                countryCode,
+                phoneNumber,
+                callbackData: 'test_advance_notification',
+                type: 'Template',
+                template: {
+                    name: templateName,
+                    languageCode: 'en',
+                    bodyValues: ['Test Guest', brand, '#TEST_101', 'Race Sim GT', 'Tomorrow 5:00 PM', '500', 'https://www.havocsim.in/pay.html?id=TEST']
+                }
+            })
+        });
+        if (!response.ok) {
+            const errText = await response.text();
+            return res.status(500).json({ error: `Interakt error: ${errText}` });
+        }
+        res.json({ success: true, message: `Test reminder sent to ${countryCode} ${phoneNumber}` });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 app.patch('/api/admin/instructors/:id/multi-sim', verifyToken, verifySuperAdmin, (req, res) => {
     const val = req.body.allow_multi_sim ? 1 : 0;
     db.run("UPDATE instructors SET allow_multi_sim = ? WHERE id = ?", [val, req.params.id], (err) => {

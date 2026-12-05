@@ -9951,3 +9951,68 @@ window.toggleInstructorMultiSim = async function(id, enabled) {
         alert('Network error updating Multi-Sim setting');
     }
 };
+
+async function loadAdvanceNotificationSettings() {
+    try {
+        const res = await fetchAuth('/api/admin/advance-notification-settings');
+        if (!res.ok) return;
+        const data = await res.json();
+        const h = document.getElementById('advNotifHours');
+        const b = document.getElementById('advNotifBrand');
+        const t = document.getElementById('advNotifTemplate');
+        if (h && data.hours) h.value = String(data.hours);
+        if (b && data.brand) b.value = data.brand;
+        if (t && data.template) t.value = data.template;
+    } catch (e) {}
+}
+
+window.saveAdvanceNotificationSettings = async function() {
+    const btn = document.getElementById('saveAdvNotifBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try {
+        const res = await fetchAuth('/api/admin/advance-notification-settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                hours: document.getElementById('advNotifHours')?.value || 24,
+                brand: document.getElementById('advNotifBrand')?.value || 'Havoc Sim Podium',
+                template: document.getElementById('advNotifTemplate')?.value || 'havoc_advance_booking_reminder'
+            })
+        });
+        if (res.ok) alert('Advance notification settings saved!');
+        else alert('Failed to save notification settings.');
+    } catch (e) {
+        alert('Network error saving notification settings.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+window.sendTestAdvanceNotification = async function() {
+    const phone = document.getElementById('advNotifTestPhone')?.value.trim();
+    if (!phone) return alert('Please enter a phone number to send the test reminder.');
+    const btn = document.getElementById('advNotifTestBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    try {
+        const res = await fetchAuth('/api/admin/advance-notification-test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                phone,
+                brand: document.getElementById('advNotifBrand')?.value || 'Havoc Sim Podium',
+                template: document.getElementById('advNotifTemplate')?.value || 'havoc_advance_booking_reminder'
+            })
+        });
+        const data = await res.json();
+        if (res.ok) alert(data.message || 'Test reminder sent!');
+        else alert(data.error || 'Failed to send test reminder.');
+    } catch (e) {
+        alert('Network error sending test reminder.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+document.addEventListener('DOMContentLoaded', loadAdvanceNotificationSettings);
