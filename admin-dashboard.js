@@ -10148,3 +10148,95 @@ window.saveDeskPayLinkSettings = async function() {
 };
 
 document.addEventListener('DOMContentLoaded', loadDeskPayLinkSettings);
+
+let _pilotNotifPhones = [];
+
+function renderPilotNotifPhones() {
+    const container = document.getElementById('pilotNotifPhonesList');
+    if (!container) return;
+    if (!_pilotNotifPhones.length) {
+        container.innerHTML = '<div style="color: var(--muted); font-size: 0.82rem;">No pilot notification numbers configured yet.</div>';
+        return;
+    }
+    container.innerHTML = _pilotNotifPhones.map((p, idx) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0.75rem; border-radius:8px; border:1px solid var(--border); background:rgba(255,255,255,0.03);">
+            <span style="font-family:monospace; font-size:0.88rem;">📞 ${p}</span>
+            <button type="button" onclick="removePilotNotifPhone(${idx})" style="background:rgba(239,68,68,0.12); color:#ef4444; border:1px solid rgba(239,68,68,0.3); border-radius:6px; padding:2px 8px; font-size:0.75rem; cursor:pointer;">Remove</button>
+        </div>
+    `).join('');
+}
+
+window.addPilotNotifPhone = function() {
+    const input = document.getElementById('pilotNotifPhoneInput');
+    const val = (input?.value || '').trim();
+    if (!val) return;
+    if (!_pilotNotifPhones.includes(val)) _pilotNotifPhones.push(val);
+    if (input) input.value = '';
+    renderPilotNotifPhones();
+};
+
+window.removePilotNotifPhone = function(idx) {
+    _pilotNotifPhones.splice(idx, 1);
+    renderPilotNotifPhones();
+};
+
+async function loadPilotNotifSettings() {
+    try {
+        const res = await fetchAuth('/api/admin/pilot-notification-settings');
+        if (!res.ok) return;
+        const data = await res.json();
+        _pilotNotifPhones = Array.isArray(data.phones) ? data.phones : [];
+        const tpl = document.getElementById('pilotNotifTemplate');
+        if (tpl && data.template) tpl.value = data.template;
+        renderPilotNotifPhones();
+    } catch (e) {}
+}
+
+window.savePilotNotifSettings = async function() {
+    const btn = document.getElementById('savePilotNotifBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try {
+        const res = await fetchAuth('/api/admin/pilot-notification-settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                phones: _pilotNotifPhones,
+                template: document.getElementById('pilotNotifTemplate')?.value || 'havoc_pilot_booking_alert'
+            })
+        });
+        if (res.ok) alert('Pilot notification settings saved!');
+        else alert('Failed to save pilot notification settings.');
+    } catch (e) {
+        alert('Network error saving pilot notification settings.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+window.sendTestPilotNotif = async function() {
+    const phone = document.getElementById('pilotNotifTestPhone')?.value.trim();
+    if (!phone) return alert('Please enter a phone number.');
+    const btn = document.getElementById('pilotNotifTestBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    try {
+        const res = await fetchAuth('/api/admin/pilot-notification-test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                phone,
+                template: document.getElementById('pilotNotifTemplate')?.value || 'havoc_pilot_booking_alert'
+            })
+        });
+        const data = await res.json();
+        if (res.ok) alert(data.message || 'Test pilot alert sent!');
+        else alert(data.error || 'Failed to send test pilot alert.');
+    } catch (e) {
+        alert('Network error sending test pilot alert.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+document.addEventListener('DOMContentLoaded', loadPilotNotifSettings);

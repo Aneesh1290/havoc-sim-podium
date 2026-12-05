@@ -2032,6 +2032,63 @@ app.post('/api/admin/advance-notification-test', verifyToken, verifySuperAdmin, 
     }
 });
 
+app.get('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    db.all("SELECT key, value FROM settings WHERE key IN ('pilot_notif_phones', 'pilot_notif_template')", [], (err, rows) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        const map = {};
+        (rows || []).forEach(r => { map[r.key] = r.value; });
+        let phones = [];
+        try { phones = JSON.parse(map.pilot_notif_phones || '[]'); } catch (e) {}
+        res.json({
+            phones: Array.isArray(phones) ? phones : [],
+            template: map.pilot_notif_template || 'havoc_pilot_booking_alert'
+        });
+    });
+});
+
+app.post('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    const phones = Array.isArray(req.body.phones) ? req.body.phones : [];
+    const template = String(req.body.template || 'havoc_pilot_booking_alert').trim();
+    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('pilot_notif_phones', ?)", [JSON.stringify(phones)]);
+    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('pilot_notif_template', ?)", [template]);
+    res.json({ success: true });
+});
+
+app.post('/api/admin/pilot-notification-test', verifyToken, verifySuperAdmin, async (req, res) => {
+    const rawPhone = String(req.body.phone || '').replace(/\D/g, '');
+    if (rawPhone.length < 10) return res.status(400).json({ error: 'Enter a valid 10-digit phone number.' });
+    const phoneNumber = rawPhone.slice(-10);
+    const countryCode = rawPhone.length > 10 ? `+${rawPhone.slice(0, rawPhone.length - 10)}` : '+91';
+    const interaktApiKey = process.env.INTERAKT_API_KEY;
+    if (!interaktApiKey) return res.status(400).json({ error: 'INTERAKT_API_KEY is not configured on the server.' });
+
+    const templateName = String(req.body.template || 'havoc_pilot_booking_alert').trim();
+    try {
+        const response = await fetch('https://api.interakt.ai/v1/public/message/', {
+            method: 'POST',
+            headers: { 'Authorization': `Basic ${interaktApiKey.trim()}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                countryCode,
+                phoneNumber,
+                callbackData: 'test_pilot_notification',
+                type: 'Template',
+                template: {
+                    name: templateName,
+                    languageCode: 'en',
+                    bodyValues: ['Test Pilot', '+91 9876543210', '#PILOT_TEST', 'Flight Sim Pro', 'Tomorrow 4:00 PM']
+                }
+            })
+        });
+        if (!response.ok) {
+            const errText = await response.text();
+            return res.status(500).json({ error: `Interakt error: ${errText}` });
+        }
+        res.json({ success: true, message: `Test pilot alert sent to ${countryCode} ${phoneNumber}` });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 app.get('/api/admin/desk-paylink-settings', verifyToken, verifySuperAdmin, (req, res) => {
     db.all("SELECT key, value FROM settings WHERE key IN ('desk_paylink_brand', 'desk_paylink_template', 'default_payment_method')", [], (err, rows) => {
         if (err) return res.status(500).json({ error: 'Database error' });
@@ -8958,6 +9015,40 @@ app.post('/api/pilot/checkout-confirm', async (req, res) => {
                     sendConfirmationEmail(rows);
                     dispatchBookingWhatsAppNotification(rows, 'Pilot Promotion (Free)');
                     notifyAssignedInstructors(rows);
+                    // Also notify configured Pilot Booking WhatsApp numbers
+                    db.all("SELECT key, value FROM settings WHERE key IN ('pilot_notif_phones', 'pilot_notif_template')", [], (pErr, pRows) => {
+                        if (pErr || !pRows) return;
+                        const map = {};
+                        pRows.forEach(r => { map[r.key] = r.value; });
+                        let phones = [];
+                        try { phones = JSON.parse(map.pilot_notif_phones || '[]'); } catch (e) {}
+                        const tpl = map.pilot_notif_template || 'havoc_pilot_booking_alert';
+                        const apiKey = process.env.INTERAKT_API_KEY;
+                        if (!apiKey || !Array.isArray(phones) || !phones.length) return;
+                        const first = rows[0];
+                        const slotsSummary = rows.map(r => `${r.item_name} (${r.booking_date} ${r.booking_time})`).join(', ');
+                        phones.forEach(p => {
+                            const digits = String(p || '').replace(/\D/g, '');
+                            if (digits.length < 10) return;
+                            const phoneNumber = digits.slice(-10);
+                            const countryCode = digits.length > 10 ? `+${digits.slice(0, digits.length - 10)}` : '+91';
+                            fetch('https://api.interakt.ai/v1/public/message/', {
+                                method: 'POST',
+                                headers: { 'Authorization': `Basic ${apiKey.trim()}`, 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    countryCode,
+                                    phoneNumber,
+                                    callbackData: `pilot_alert_${confirmedOrderId}`,
+                                    type: 'Template',
+                                    template: {
+                                        name: tpl,
+                                        languageCode: 'en',
+                                        bodyValues: [first.customer_name || 'Pilot', first.customer_phone || '-', `#${confirmedOrderId}`, slotsSummary, first.booking_date || '-']
+                                    }
+                                })
+                            }).catch(() => {});
+                        });
+                    });
                 } catch (notifErr) { }
             }
         });

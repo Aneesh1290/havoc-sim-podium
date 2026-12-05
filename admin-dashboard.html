@@ -5165,6 +5165,32 @@
                 </div>
             </div>
 
+            <!-- Pilot Booking WhatsApp Notifications -->
+            <div class="data-card" style="max-width: 920px; margin-top: 1.5rem;">
+                <h3 style="margin: 0 0 0.35rem 0; color: #fff; display: flex; align-items: center; gap: 8px;">
+                    <span>✈️</span> Pilot Booking WhatsApp Notifications
+                </h3>
+                <p style="color: var(--muted); font-size: 0.85rem; margin: 0 0 1.2rem 0;">
+                    Automatically notify instructors &amp; multiple configured numbers via WhatsApp whenever a new Pilot Booking is confirmed.
+                </p>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Interakt Template Name</label>
+                    <input type="text" id="pilotNotifTemplate" value="havoc_pilot_booking_alert" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.9rem; box-sizing: border-box;">
+                </div>
+                <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
+                    <input type="text" id="pilotNotifPhoneInput" placeholder="Enter phone (e.g. +91 9876543210)" style="flex: 1; padding: 0.65rem 0.85rem; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 8px; color: #fff; font-size: 0.9rem;">
+                    <button type="button" onclick="addPilotNotifPhone()" class="btn" style="background: #0ea5e9; color: #fff; border: none; padding: 0.65rem 1.1rem; border-radius: 8px; font-weight: 700; cursor: pointer;">+ Add Number</button>
+                </div>
+                <div id="pilotNotifPhonesList" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem;"></div>
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap;">
+                    <input type="text" id="pilotNotifTestPhone" placeholder="Test phone (+91 9876543210)" style="flex: 1; min-width: 200px; padding: 0.55rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.85rem;">
+                    <button type="button" id="pilotNotifTestBtn" onclick="sendTestPilotNotif()" class="btn" style="background: #10B981; color: #fff; border: none; padding: 0.55rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.82rem;">✈️ Send Test</button>
+                </div>
+                <div style="text-align: right;">
+                    <button type="button" id="savePilotNotifBtn" onclick="savePilotNotifSettings()" class="btn" style="background: #0ea5e9; color: #fff; border: none; padding: 0.65rem 1.35rem; border-radius: 10px; font-weight: 700; cursor: pointer;">✓ Save Pilot Notification Settings</button>
+                </div>
+            </div>
+
             <style>
                 .switch input:checked+.slider {
                     background-color: var(--gold);
