@@ -3426,6 +3426,36 @@
         </div>
     </div>
 
+    <!-- Advance Booking Notifications Modal -->
+    <div id="advanceNotificationsModal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 1.5rem;" onclick="if(event.target===this)closeAdvanceNotificationsModal()">
+        <div style="background: var(--card, #fff); color: var(--text-primary, #0f172a); border-radius: 16px; width: 100%; max-width: 720px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0,0,0,0.25); border: 1px solid var(--border, #e2e8f0);">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border, #e2e8f0);">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div style="width: 38px; height: 38px; border-radius: 50%; background: #2563EB; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">🔔</div>
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800;">Advance Booking Notifications</h3>
+                            <span style="font-size: 0.68rem; font-weight: 800; color: #059669; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); padding: 2px 8px; border-radius: 9999px;">FEATURE ACTIVE</span>
+                        </div>
+                        <div style="font-size: 0.8rem; color: var(--muted, #64748b);">Send WhatsApp reminder with online payment link to prior bookings before arrival.</div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <button type="button" onclick="renderAdvanceNotificationCandidates()" title="Refresh" style="background: none; border: none; font-size: 1.1rem; color: var(--muted); cursor: pointer;">↻</button>
+                    <button type="button" onclick="closeAdvanceNotificationsModal()" style="background: none; border: none; font-size: 1.35rem; color: var(--muted); cursor: pointer;">&times;</button>
+                </div>
+            </div>
+            <div style="padding: 1rem 1.5rem; overflow-y: auto; flex: 1;">
+                <input type="text" id="advNotifModalSearch" oninput="renderAdvanceNotificationCandidates()" placeholder="🔍 Search by customer name, phone, order #..." style="width: 100%; max-width: 360px; padding: 0.55rem 0.85rem; border-radius: 10px; border: 1px solid var(--border, #cbd5e1); background: var(--input-bg, rgba(255,255,255,0.05)); color: var(--text-primary, #0f172a); font-size: 0.85rem; margin-bottom: 1rem; box-sizing: border-box;">
+                <div id="advNotifCandidatesList" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1.5rem; border-top: 1px solid var(--border, #e2e8f0);">
+                <span id="advNotifCandidatesCount" style="font-size: 0.8rem; color: var(--muted, #64748b);">Showing 0 prior booking candidate(s)</span>
+                <button type="button" onclick="closeAdvanceNotificationsModal()" style="padding: 0.45rem 1.1rem; border-radius: 8px; border: 1px solid var(--border, #cbd5e1); background: transparent; color: var(--text-primary, #0f172a); font-weight: 600; font-size: 0.85rem; cursor: pointer;">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Edit Profile Modal -->
     <div id="editProfileModal"
         style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;">
@@ -3536,6 +3566,10 @@
                         style="background: linear-gradient(135deg, #FF8C00, #F97316); color: #fff; border: none; font-weight: 700; padding: 0.5rem 1.15rem; border-radius: 9999px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; box-shadow: 0 3px 10px rgba(249,115,22,0.28); font-size: 0.84rem;">
                         <span style="font-size: 1rem; line-height: 1;">💵</span>
                         Cash Walk-In Booking
+                    </button>
+                    <button id="advNotifHeaderBtn" class="btn" onclick="openAdvanceNotificationsModal()" style="background: linear-gradient(135deg, #2563EB, #4F46E5); color: #fff; border: none; font-weight: 700; padding: 0.5rem 1.15rem; border-radius: 9999px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; box-shadow: 0 3px 10px rgba(37,99,235,0.28); font-size: 0.84rem;">
+                        <span style="font-size: 1rem; line-height: 1;">🔔</span>
+                        Advance Notifications
                     </button>
                     <button id="createPayLinkBtn" class="btn"
                         onclick="document.getElementById('nav-payment-links').click()"

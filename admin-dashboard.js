@@ -10304,3 +10304,56 @@ window.sendTestInstReminder = async function() {
 };
 
 document.addEventListener('DOMContentLoaded', loadInstReminderSettings);
+
+window.openAdvanceNotificationsModal = function() {
+    const modal = document.getElementById('advanceNotificationsModal');
+    if (modal) modal.style.display = 'flex';
+    renderAdvanceNotificationCandidates();
+};
+
+window.closeAdvanceNotificationsModal = function() {
+    const modal = document.getElementById('advanceNotificationsModal');
+    if (modal) modal.style.display = 'none';
+};
+
+window.renderAdvanceNotificationCandidates = function() {
+    const list = document.getElementById('advNotifCandidatesList');
+    const countEl = document.getElementById('advNotifCandidatesCount');
+    if (!list) return;
+    const q = (document.getElementById('advNotifModalSearch')?.value || '').trim().toLowerCase();
+    const all = Array.isArray(window.allBookings) ? window.allBookings : [];
+    const candidates = all.filter(b => {
+        const s = (b.status || '').toUpperCase();
+        const due = parseFloat(b.amount_due) || 0;
+        const isUnpaidOrDue = s === 'PENDING' || due > 0.01;
+        if (!isUnpaidOrDue || s === 'CANCELLED' || s === 'REFUNDED') return false;
+        if (q) {
+            const hay = `${b.customer_name || ''} ${b.customer_phone || ''} ${b.order_id || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    });
+
+    if (countEl) countEl.textContent = `Showing ${candidates.length} prior booking candidate(s)`;
+    if (!candidates.length) {
+        list.innerHTML = `<div style="border: 1px dashed var(--border, #cbd5e1); border-radius: 12px; padding: 2.5rem 1rem; text-align: center; color: var(--muted, #64748b);">
+            <strong style="display: block; color: var(--text-primary, #0f172a); margin-bottom: 0.35rem;">No prior bookings eligible for advance notification</strong>
+            <span style="font-size: 0.82rem;">All upcoming bookings are either already paid or there are currently no unpaid bookings.</span>
+        </div>`;
+        return;
+    }
+
+    list.innerHTML = candidates.map(b => {
+        const due = (parseFloat(b.amount_due) > 0 ? parseFloat(b.amount_due) : parseFloat(b.price) || 0).toFixed(2);
+        return `<div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid var(--border, #e2e8f0);">
+            <div>
+                <div style="font-weight: 700; font-size: 0.92rem;">${b.customer_name || 'Guest'} <span style="font-weight: 500; color: var(--muted); font-size: 0.8rem;">• ${b.customer_phone || '-'}</span></div>
+                <div style="font-size: 0.78rem; color: var(--muted); margin-top: 2px;">#${b.order_id} • ${b.item_name || ''} • ${b.booking_date || ''} ${b.booking_time || ''}</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0;">
+                <strong style="color: #ef4444; font-size: 0.9rem;">₹${due}</strong>
+                <button type="button" onclick="sendOrderDuePaymentLink('${String(b.order_id || '').split('_')[0] === 'PAID' || String(b.order_id || '').split('_')[0] === 'PAYDUE' ? b.order_id : b.order_id}', ${due})" style="background: #2563EB; color: #fff; border: none; padding: 0.4rem 0.85rem; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">🔔 Send Reminder</button>
+            </div>
+        </div>`;
+    }).join('');
+};
