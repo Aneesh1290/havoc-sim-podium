@@ -2046,25 +2046,23 @@ app.post('/api/admin/payment-links/:linkId/refund', verifyToken, async (req, res
         if (pl.status !== 'PAID' || !pl.icici_txn_id) return res.status(400).json({ error: 'Only PAID payment links with a valid ICICI Txn ID can be refunded.' });
 
         const refundAmount = parseFloat(pl.amount).toFixed(2);
-        const merchantId = process.env.ICICI_MERCHANT_ID || '';
-        const secretKey = process.env.ICICI_SECRET_KEY || '';
         const iciciBase = process.env.ICICI_API_URL || 'https://qa.phicommerce.com/pg/api/v2/initiateSale';
         const commandUrl = iciciBase.replace(/\/v2\/initiateSale.*$/, '/command');
 
         try {
-            const crypto = require('crypto');
-            const refundRef = `RF_${linkId}_${Date.now()}`;
-            const hashStr = `${refundAmount}${merchantId}${pl.icici_txn_id}REFUND`;
-            const secureHash = crypto.createHmac('sha256', secretKey).update(hashStr).digest('hex').toLowerCase();
-
-            const formBody = new URLSearchParams({
-                merchantId,
-                merchantTxnNo: refundRef,
-                originalTxnNo: pl.icici_txn_id,
+            const refundTxnNo = ('REF_' + Date.now().toString().slice(-8) + Math.floor(100 + Math.random() * 900)).slice(0, 20);
+            const refundPayload = {
                 amount: refundAmount,
-                transactionType: 'REFUND',
-                secureHash
-            });
+                merchantId: ICICI_MERCHANT_ID,
+                merchantTxnNo: refundTxnNo,
+                originalTxnNo: pl.icici_txn_id,
+                transactionType: 'REFUND'
+            };
+            if (ICICI_AGGREGATOR_ID) refundPayload.aggregatorID = ICICI_AGGREGATOR_ID;
+            refundPayload.secureHash = generateIciciHash(refundPayload);
+
+            const formBody = new URLSearchParams();
+            for (const [k, v] of Object.entries(refundPayload)) formBody.append(k, v);
 
             const iciciRes = await fetch(commandUrl, {
                 method: 'POST',
@@ -2073,7 +2071,7 @@ app.post('/api/admin/payment-links/:linkId/refund', verifyToken, async (req, res
             });
             const iciciData = await iciciRes.json().catch(() => ({}));
             if (iciciData.responseCode !== '0000' && iciciData.responseCode !== '000' && iciciData.respCode !== '0000') {
-                return res.status(400).json({ error: iciciData.respDescription || iciciData.responseMessage || 'ICICI refund failed' });
+                return res.status(400).json({ error: iciciData.respDescription || iciciData.responseMessage || JSON.stringify(iciciData) || 'ICICI refund failed' });
             }
 
             db.run("UPDATE payment_links SET status = 'REFUNDED' WHERE link_id = ?", [linkId], () => {
