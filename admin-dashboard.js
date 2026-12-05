@@ -5841,6 +5841,7 @@ window.renderPaymentLinksPageHistory = () => {
                         <button class="btn" onclick="navigator.clipboard.writeText('${fullUrl}').then(() => alert('Link copied to clipboard!'))" style="background: rgba(255,255,255,0.08); color: #fff; border: 1px solid var(--border); font-size: 0.82rem; padding: 0.45rem 0.85rem; border-radius: 8px; cursor: pointer;">📋 Copy</button>
                         <a href="${waTarget}?text=${encodeURIComponent(`Hi! Here is your payment link for Havoc Sim Podium: ₹${parseFloat(pl.amount).toFixed(2)}\n${fullUrl}`)}" target="_blank" style="padding: 0.45rem 0.85rem; background: rgba(37,211,102,0.15); color: #25D366; border: 1px solid rgba(37,211,102,0.3); border-radius: 8px; text-decoration: none; font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 4px;">💬 WhatsApp</a>
                         <a href="${fullUrl}" target="_blank" style="padding: 0.45rem 0.85rem; background: rgba(229,184,105,0.15); color: var(--gold); border: 1px solid rgba(229,184,105,0.3); border-radius: 8px; text-decoration: none; font-size: 0.82rem; font-weight: 600;">Open ↗</a>
+                        ${(isPaid && pl.icici_txn_id) ? `<button type="button" onclick="refundPaymentLink('${pl.link_id}', '${parseFloat(pl.amount).toFixed(2)}', '${pl.icici_txn_id}')" style="padding: 0.45rem 0.85rem; background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid rgba(239,68,68,0.35); border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">↩️ Refund</button>` : ''}
                     </div>
                 </div>
             `;
@@ -10377,4 +10378,23 @@ window.renderAdvanceNotificationCandidates = function() {
             </div>
         </div>`;
     }).join('');
+};
+
+window.refundPaymentLink = async function(linkId, amount, txnId) {
+    if (!confirm(`Are you sure you want to refund ₹${amount} for Payment Link #${linkId} (Txn: ${txnId})?`)) return;
+    try {
+        const res = await fetchAuth(`/api/admin/payment-links/${encodeURIComponent(linkId)}/refund`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            alert(data.message || 'Refund processed successfully!');
+            if (typeof window.loadPaymentLinksPageHistory === 'function') window.loadPaymentLinksPageHistory();
+        } else {
+            alert(data.error || 'Refund failed.');
+        }
+    } catch (e) {
+        alert('Network error processing refund.');
+    }
 };

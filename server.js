@@ -2038,6 +2038,53 @@ app.post('/api/admin/advance-notification-test', verifyToken, verifySuperAdmin, 
     }
 });
 
+app.post('/api/admin/payment-links/:linkId/refund', verifyToken, async (req, res) => {
+    const { linkId } = req.params;
+    db.get("SELECT * FROM payment_links WHERE link_id = ?", [linkId], async (err, pl) => {
+        if (err || !pl) return res.status(404).json({ error: 'Payment link not found' });
+        if (pl.status === 'REFUNDED') return res.status(400).json({ error: 'This payment link has already been refunded.' });
+        if (pl.status !== 'PAID' || !pl.icici_txn_id) return res.status(400).json({ error: 'Only PAID payment links with a valid ICICI Txn ID can be refunded.' });
+
+        const refundAmount = parseFloat(pl.amount).toFixed(2);
+        const merchantId = process.env.ICICI_MERCHANT_ID || '';
+        const secretKey = process.env.ICICI_SECRET_KEY || '';
+        const iciciBase = process.env.ICICI_API_URL || 'https://qa.phicommerce.com/pg/api/v2/initiateSale';
+        const commandUrl = iciciBase.replace(/\/v2\/initiateSale.*$/, '/command');
+
+        try {
+            const crypto = require('crypto');
+            const refundRef = `RF_${linkId}_${Date.now()}`;
+            const hashStr = `${refundAmount}${merchantId}${pl.icici_txn_id}REFUND`;
+            const secureHash = crypto.createHmac('sha256', secretKey).update(hashStr).digest('hex').toLowerCase();
+
+            const formBody = new URLSearchParams({
+                merchantId,
+                merchantTxnNo: refundRef,
+                originalTxnNo: pl.icici_txn_id,
+                amount: refundAmount,
+                transactionType: 'REFUND',
+                secureHash
+            });
+
+            const iciciRes = await fetch(commandUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formBody.toString()
+            });
+            const iciciData = await iciciRes.json().catch(() => ({}));
+            if (iciciData.responseCode !== '0000' && iciciData.responseCode !== '000' && iciciData.respCode !== '0000') {
+                return res.status(400).json({ error: iciciData.respDescription || iciciData.responseMessage || 'ICICI refund failed' });
+            }
+
+            db.run("UPDATE payment_links SET status = 'REFUNDED' WHERE link_id = ?", [linkId], () => {
+                res.json({ success: true, message: `Refunded ₹${refundAmount} for #${linkId}` });
+            });
+        } catch (e) {
+            res.status(500).json({ error: e.message || 'Refund request failed' });
+        }
+    });
+});
+
 app.get('/api/admin/instructor-reminder-settings', verifyToken, verifySuperAdmin, (req, res) => {
     db.all("SELECT key, value FROM settings WHERE key IN ('inst_reminder_enabled', 'inst_reminder_minutes', 'inst_reminder_template')", [], (err, rows) => {
         if (err) return res.status(500).json({ error: 'Database error' });
