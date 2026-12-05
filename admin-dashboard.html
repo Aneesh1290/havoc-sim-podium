@@ -5191,6 +5191,45 @@
                 </div>
             </div>
 
+            <!-- Instructor Prior Reminder Notifications -->
+            <div class="data-card" style="max-width: 920px; margin-top: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <h3 style="margin: 0; color: #fff; display: flex; align-items: center; gap: 8px;">
+                        <span>⏱️</span> Instructor Prior Reminder Notifications
+                    </h3>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer;">
+                        <input type="checkbox" id="instReminderEnabled" checked style="accent-color: #f59e0b; width: 16px; height: 16px;">
+                        <span>Enabled</span>
+                    </label>
+                </div>
+                <p style="color: var(--muted); font-size: 0.85rem; margin: 0 0 1.2rem 0;">
+                    Automatically send a WhatsApp reminder to the assigned instructor before their scheduled session starts.
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Send Before Session</label>
+                        <select id="instReminderMinutes" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.9rem;">
+                            <option value="15">15 Minutes Before</option>
+                            <option value="30" selected>30 Minutes Before</option>
+                            <option value="45">45 Minutes Before</option>
+                            <option value="60">1 Hour Before</option>
+                            <option value="120">2 Hours Before</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Interakt Template Name</label>
+                        <input type="text" id="instReminderTemplate" value="havoc_instructor_reminder" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.9rem; box-sizing: border-box;">
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap;">
+                    <input type="text" id="instReminderTestPhone" placeholder="Test phone (+91 9876543210)" style="flex: 1; min-width: 200px; padding: 0.55rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.85rem;">
+                    <button type="button" id="instReminderTestBtn" onclick="sendTestInstReminder()" class="btn" style="background: #10B981; color: #fff; border: none; padding: 0.55rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.82rem;">✈️ Send Test</button>
+                </div>
+                <div style="text-align: right;">
+                    <button type="button" id="saveInstReminderBtn" onclick="saveInstReminderSettings()" class="btn" style="background: #f59e0b; color: #000; border: none; padding: 0.65rem 1.35rem; border-radius: 10px; font-weight: 700; cursor: pointer;">✓ Save Instructor Reminder Settings</button>
+                </div>
+            </div>
+
             <style>
                 .switch input:checked+.slider {
                     background-color: var(--gold);

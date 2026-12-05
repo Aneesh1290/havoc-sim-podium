@@ -10240,3 +10240,67 @@ window.sendTestPilotNotif = async function() {
 };
 
 document.addEventListener('DOMContentLoaded', loadPilotNotifSettings);
+
+async function loadInstReminderSettings() {
+    try {
+        const res = await fetchAuth('/api/admin/instructor-reminder-settings');
+        if (!res.ok) return;
+        const data = await res.json();
+        const en = document.getElementById('instReminderEnabled');
+        const min = document.getElementById('instReminderMinutes');
+        const tpl = document.getElementById('instReminderTemplate');
+        if (en) en.checked = !!data.enabled;
+        if (min && data.minutes) min.value = String(data.minutes);
+        if (tpl && data.template) tpl.value = data.template;
+    } catch (e) {}
+}
+
+window.saveInstReminderSettings = async function() {
+    const btn = document.getElementById('saveInstReminderBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try {
+        const res = await fetchAuth('/api/admin/instructor-reminder-settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                enabled: !!document.getElementById('instReminderEnabled')?.checked,
+                minutes: document.getElementById('instReminderMinutes')?.value || 30,
+                template: document.getElementById('instReminderTemplate')?.value || 'havoc_instructor_reminder'
+            })
+        });
+        if (res.ok) alert('Instructor reminder settings saved!');
+        else alert('Failed to save instructor reminder settings.');
+    } catch (e) {
+        alert('Network error saving instructor reminder settings.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+window.sendTestInstReminder = async function() {
+    const phone = document.getElementById('instReminderTestPhone')?.value.trim();
+    if (!phone) return alert('Please enter a phone number.');
+    const btn = document.getElementById('instReminderTestBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    try {
+        const res = await fetchAuth('/api/admin/instructor-reminder-test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                phone,
+                template: document.getElementById('instReminderTemplate')?.value || 'havoc_instructor_reminder'
+            })
+        });
+        const data = await res.json();
+        if (res.ok) alert(data.message || 'Test instructor reminder sent!');
+        else alert(data.error || 'Failed to send test instructor reminder.');
+    } catch (e) {
+        alert('Network error sending test instructor reminder.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+document.addEventListener('DOMContentLoaded', loadInstReminderSettings);

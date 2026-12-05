@@ -2032,6 +2032,61 @@ app.post('/api/admin/advance-notification-test', verifyToken, verifySuperAdmin, 
     }
 });
 
+app.get('/api/admin/instructor-reminder-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    db.all("SELECT key, value FROM settings WHERE key IN ('inst_reminder_enabled', 'inst_reminder_minutes', 'inst_reminder_template')", [], (err, rows) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        const map = {};
+        (rows || []).forEach(r => { map[r.key] = r.value; });
+        res.json({
+            enabled: map.inst_reminder_enabled !== '0',
+            minutes: parseInt(map.inst_reminder_minutes, 10) || 30,
+            template: map.inst_reminder_template || 'havoc_instructor_reminder'
+        });
+    });
+});
+
+app.post('/api/admin/instructor-reminder-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('inst_reminder_enabled', ?)", [req.body.enabled ? '1' : '0']);
+    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('inst_reminder_minutes', ?)", [String(parseInt(req.body.minutes, 10) || 30)]);
+    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('inst_reminder_template', ?)", [String(req.body.template || 'havoc_instructor_reminder').trim()]);
+    res.json({ success: true });
+});
+
+app.post('/api/admin/instructor-reminder-test', verifyToken, verifySuperAdmin, async (req, res) => {
+    const rawPhone = String(req.body.phone || '').replace(/\D/g, '');
+    if (rawPhone.length < 10) return res.status(400).json({ error: 'Enter a valid 10-digit phone number.' });
+    const phoneNumber = rawPhone.slice(-10);
+    const countryCode = rawPhone.length > 10 ? `+${rawPhone.slice(0, rawPhone.length - 10)}` : '+91';
+    const interaktApiKey = process.env.INTERAKT_API_KEY;
+    if (!interaktApiKey) return res.status(400).json({ error: 'INTERAKT_API_KEY is not configured on the server.' });
+
+    const templateName = String(req.body.template || 'havoc_instructor_reminder').trim();
+    try {
+        const response = await fetch('https://api.interakt.ai/v1/public/message/', {
+            method: 'POST',
+            headers: { 'Authorization': `Basic ${interaktApiKey.trim()}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                countryCode,
+                phoneNumber,
+                callbackData: 'test_instructor_reminder',
+                type: 'Template',
+                template: {
+                    name: templateName,
+                    languageCode: 'en',
+                    bodyValues: ['Instructor', 'Rahul Sharma', 'Flight Sim Pro', 'Today 5:00 PM - 5:30 PM', '#PAID_101']
+                }
+            })
+        });
+        if (!response.ok) {
+            const errText = await response.text();
+            return res.status(500).json({ error: `Interakt error: ${errText}` });
+        }
+        res.json({ success: true, message: `Test instructor reminder sent to ${countryCode} ${phoneNumber}` });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 app.get('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin, (req, res) => {
     db.all("SELECT key, value FROM settings WHERE key IN ('pilot_notif_phones', 'pilot_notif_template')", [], (err, rows) => {
         if (err) return res.status(500).json({ error: 'Database error' });
@@ -9332,5 +9387,6 @@ app.listen(PORT, () => {
     // One-time self-healing fix for Order #PAID_SP_160 (Mohan Achar) has concluded.
     db.run("UPDATE bookings SET refund_id = '4000005093021, 3000005094180' WHERE order_id LIKE 'PAID_SP_169%' AND refund_id = '3000005094180'", [], () => { });
     db.run("ALTER TABLE instructors ADD COLUMN allow_multi_sim INTEGER DEFAULT 0", () => { });
+    db.run("ALTER TABLE bookings ADD COLUMN instructor_reminded INTEGER DEFAULT 0", () => { });
 });
 
