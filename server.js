@@ -992,7 +992,12 @@ const checkPermission = (requiredPerm) => {
 };
 
 app.get('/api/admin/me', verifyToken, (req, res) => {
-    res.json({ username: req.user.username, role: req.user.role, permissions: req.user.permissions || '' });
+    db.get("SELECT id, username, role, permissions FROM admin_auth WHERE id = ?", [req.user.id], (err, row) => {
+        if (err || !row) {
+            return res.json({ username: req.user.username, role: req.user.role, permissions: req.user.permissions || '' });
+        }
+        res.json({ username: row.username, role: row.role, permissions: row.permissions || '' });
+    });
 });
 
 // Newsletter Subscription
@@ -1200,7 +1205,7 @@ app.post('/api/admin/login', (req, res) => {
         */
 
         // Persist admin session for 30 days so returning visits don't require re-login
-        const jwtToken = jwt.sign({ id: user.id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: '30d' });
+        const jwtToken = jwt.sign({ id: user.id, username: user.username, role: user.role, permissions: user.permissions || '' }, JWT_SECRET, { expiresIn: '30d' });
         res.json({
             success: true,
             token: jwtToken,
