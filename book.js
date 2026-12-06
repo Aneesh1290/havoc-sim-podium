@@ -1129,19 +1129,40 @@ document.addEventListener("DOMContentLoaded", () => {
                     instructorContainerInPrompt.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
                     instructorContainerInPrompt.style.gap = '0.6rem';
                     instructorContainerInPrompt.innerHTML = available.map(inst => `
-                        <div class="pill instructor-pill" style="display:flex; flex-direction:column; align-items:center; gap:0.25rem; padding:0.65rem 0.5rem; border:1.5px solid #e2e8f0; border-radius:12px; cursor:pointer; color:#0f172a; text-align:center; transition: all 0.2s; box-sizing: border-box; width: 100%; min-width: 0; background:#f8fafc;" data-id="${inst.id}">
+                        <div class="pill instructor-pill" style="display:flex; flex-direction:column; align-items:center; gap:0.25rem; padding:0.65rem 0.5rem; border:1.5px solid #e2e8f0; border-radius:12px; cursor:pointer; color:#0f172a; text-align:center; transition: all 0.2s; box-sizing: border-box; width: 100%; min-width: 0; background:#f8fafc; white-space: normal; overflow: hidden;" data-id="${inst.id}">
                             ${inst.photo_url ? `<img src="${inst.photo_url}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex-shrink:0;">` : `<div class="no-photo" style="width:48px;height:48px;border-radius:50%;background:#e2e8f0;flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:0.68rem; color:#64748b;">No Photo</div>`}
-                            <div style="flex:1; margin-top:0.15rem; width: 100%;">
-                                <div class="inst-name" style="font-weight:700; font-size:0.86rem; line-height:1.2; word-break: break-word; color:#0f172a;">${inst.name}</div>
-                                <div class="inst-role" style="font-size:0.7rem; color:#64748b; margin-top:2px; line-height:1.2; word-break: break-word;">${inst.role || 'Instructor'}</div>
-                                ${inst.notice_hours > 0 ? `<div class="inst-badge" style="display:inline-block; margin-top:3px; font-size:0.65rem; color:var(--accent-red, #e11d24); background:rgba(225,29,36,0.08); border:1px solid rgba(225,29,36,0.25); padding:1px 5px; border-radius:10px; font-weight:700;">🌟 ${inst.notice_hours}h Prior</div>` : ''}
+                            <div style="flex:1; margin-top:0.15rem; width: 100%; min-width: 0;">
+                                <div class="inst-name" style="font-weight:700; font-size:0.84rem; line-height:1.25; overflow-wrap: anywhere; color:#0f172a;">${inst.name}</div>
+                                <div class="inst-role" style="font-size:0.68rem; color:#64748b; margin-top:2px; line-height:1.25; overflow-wrap: anywhere;">${inst.role || 'Instructor'}</div>
+                                ${inst.notice_hours > 0 ? `<div class="inst-badge" style="display:inline-block; margin-top:3px; font-size:0.64rem; color:var(--accent-red, #e11d24); background:rgba(225,29,36,0.08); border:1px solid rgba(225,29,36,0.25); padding:1px 5px; border-radius:10px; font-weight:700;">🌟 ${inst.notice_hours}h Prior</div>` : ''}
                             </div>
-                            <div class="inst-price" style="font-weight:800; color:var(--accent-red, #e11d24); font-size:0.9rem; margin-top:0.1rem;">+ ₹${inst.fee != null ? inst.fee : 500}</div>
-                            ${inst.biography ? `<div class="inst-bio-toggle" style="margin-top: 0.2rem; font-size: 0.72rem; color: #64748b; text-decoration: underline; z-index: 2; position: relative;" onclick="event.stopPropagation(); const content = this.nextElementSibling; if(content.style.display === 'none'){content.style.display = 'block'; this.innerText = 'Hide Details';} else {content.style.display = 'none'; this.innerText = 'View Details';}">View Details</div>
-                            <div class="inst-bio-content" style="display:none; font-size:0.74rem; color:#334155; line-height:1.35; border-top:1px solid #e2e8f0; padding-top:0.4rem; margin-top:0.4rem; white-space:normal; text-align:left; width:100%; word-break: break-word;">${inst.biography}</div>` : ''}
+                            <div class="inst-price" style="font-weight:800; color:var(--accent-red, #e11d24); font-size:0.88rem; margin-top:0.1rem;">+ ₹${inst.fee != null ? inst.fee : 500}</div>
+                            ${inst.biography ? `<div class="inst-bio-toggle" style="margin-top: 0.2rem; font-size: 0.72rem; color: #2563eb; text-decoration: underline; z-index: 2; position: relative;" onclick="event.stopPropagation(); window.openBookInstructorBio(${inst.id})">View Details</div>` : ''}
                         </div>
 
                     `).join("");
+                    window._availableBookInstructors = available;
+                    window.openBookInstructorBio = function(instId) {
+                        const inst = (window._availableBookInstructors || []).find(x => x.id == instId);
+                        if (!inst) return;
+                        let modal = document.getElementById('bookInstructorBioModal');
+                        if (!modal) {
+                            modal = document.createElement('div');
+                            modal.id = 'bookInstructorBioModal';
+                            modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.6);backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:1.25rem;';
+                            modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
+                            document.body.appendChild(modal);
+                        }
+                        modal.innerHTML = `<div style="position:relative;background:#fff;color:#1e293b;border-radius:16px;width:100%;max-width:480px;max-height:85vh;overflow-y:auto;padding:1.75rem;box-shadow:0 24px 60px rgba(0,0,0,0.25);">
+                            <button type="button" onclick="document.getElementById('bookInstructorBioModal').style.display='none'" style="position:absolute;top:0.85rem;right:1.1rem;background:none;border:none;font-size:1.5rem;color:#334155;cursor:pointer;line-height:1;">&times;</button>
+                            ${inst.photo_url ? `<img src="${inst.photo_url}" style="width:90px;height:90px;border-radius:50%;object-fit:cover;margin-bottom:0.85rem;display:block;">` : ''}
+                            <h2 style="margin:0 0 0.2rem 0;font-size:1.35rem;font-weight:800;color:#1e3a5f;">${inst.name}</h2>
+                            <div style="font-size:0.82rem;font-weight:700;color:#b91c1c;text-transform:uppercase;margin-bottom:0.35rem;">${inst.role || 'Instructor'}</div>
+                            <div style="font-size:0.95rem;font-weight:800;color:#e11d24;margin-bottom:1rem;">+ ₹${inst.fee != null ? inst.fee : 500}</div>
+                            <div style="font-size:0.92rem;line-height:1.65;color:#334155;white-space:pre-line;">${inst.biography || ''}</div>
+                        </div>`;
+                        modal.style.display = 'flex';
+                    };
                     
                     instructorContainerInPrompt.querySelectorAll('.instructor-pill').forEach((pill) => {
                         pill.addEventListener('click', () => {
