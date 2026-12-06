@@ -445,9 +445,6 @@ function renderBookings(bookingsToRender) {
             const rawName = (it.item_name || '').toLowerCase().trim();
             const itemPriceGross = parseFloat(it.price) || 0;
             let actualItemBase = (itemPriceGross / 1.18);
-            if (rawName.includes('race sim gt')) {
-                actualItemBase = 250.00;
-            }
             actualTotalPaid += (actualItemBase * 1.18);
         });
         const orderAmountDue = b.items.reduce((sum, it) => sum + (parseFloat(it.amount_due) || 0), 0);
@@ -823,11 +820,6 @@ window.openOrderDetails = (baseOrderId) => {
             // Actual recorded gross price and base before tax for this item
             const itemPriceGross = parseFloat(item.price) || 0;
             let actualItemBase = (itemPriceGross / 1.18);
-
-            // If this is Race Sim GT under a promo/coupon or modified order, set its base to 250.00
-            if (rawName.includes('race sim gt')) {
-                actualItemBase = 250.00;
-            }
 
             actualItemsSum += (actualItemBase * 1.18);
 
