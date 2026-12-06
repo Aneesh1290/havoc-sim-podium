@@ -2038,6 +2038,20 @@ app.post('/api/admin/advance-notification-test', verifyToken, verifySuperAdmin, 
     }
 });
 
+app.delete('/api/admin/payment-links/pending/all', verifyToken, (req, res) => {
+    db.run("DELETE FROM payment_links WHERE status IN ('PENDING', 'FAILED')", [], function (err) {
+        if (err) return res.status(500).json({ error: 'Failed to delete pending payment links' });
+        res.json({ success: true, deleted: this.changes || 0 });
+    });
+});
+
+app.delete('/api/admin/payment-links/:linkId', verifyToken, (req, res) => {
+    db.run("DELETE FROM payment_links WHERE link_id = ? AND status != 'PAID'", [req.params.linkId], function (err) {
+        if (err) return res.status(500).json({ error: 'Failed to delete payment link' });
+        res.json({ success: true });
+    });
+});
+
 app.post('/api/admin/payment-links/:linkId/refund', verifyToken, async (req, res) => {
     const { linkId } = req.params;
     db.get("SELECT * FROM payment_links WHERE link_id = ?", [linkId], async (err, pl) => {
@@ -2906,11 +2920,11 @@ app.get('/api/admin/inventory-report', verifyToken, (req, res) => {
 
 // Get all bookings (Protected)
 app.get('/api/admin/bookings', verifyToken, (req, res) => {
-    db.run("UPDATE bookings SET price = 0, amount_due = 0 WHERE order_id IN ('PAID_FZ_221', 'PAID_FZ_221_1', 'PAID_FZ_221_2')", [], () => {
+    db.run("UPDATE bookings SET price = 0, amount_due = 0 WHERE (order_id LIKE 'PAID_FZ_%' OR order_id LIKE 'PAYDUE_FZ_%') AND (price > 0 OR amount_due > 0)", [], () => {
         db.all("SELECT bookings.*, instructors.name as instructor_name FROM bookings LEFT JOIN instructors ON bookings.instructor_id = instructors.id ORDER BY bookings.created_at DESC", [], (err, rows) => {
             if (err) return res.status(500).json({ error: 'Database error' });
             (rows || []).forEach(r => {
-                if (String(r.order_id || '').startsWith('PAID_FZ_221')) {
+                if (String(r.order_id || '').includes('_FZ_')) {
                     r.price = 0;
                     r.amount_due = 0;
                 }

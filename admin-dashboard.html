@@ -5516,9 +5516,13 @@
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
                         <h3 style="margin: 0; color: #fff; font-size: 1.2rem;">Generated Payment Links</h3>
-                        <button class="btn" onclick="loadPaymentLinksPageHistory()"
-                            style="background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: 0.8rem; padding: 0.35rem 0.8rem; border-radius: 8px; cursor: pointer;">↻
-                            Refresh</button>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <button class="btn" onclick="deleteAllPendingPaymentLinks()"
+                                style="background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.35); color: #ef4444; font-size: 0.8rem; font-weight: 700; padding: 0.35rem 0.8rem; border-radius: 8px; cursor: pointer;">🗑️ Delete All Pending</button>
+                            <button class="btn" onclick="loadPaymentLinksPageHistory()"
+                                style="background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: 0.8rem; padding: 0.35rem 0.8rem; border-radius: 8px; cursor: pointer;">↻
+                                Refresh</button>
+                        </div>
                     </div>
 
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem;">
@@ -6855,7 +6859,7 @@
     </div>
     <script src="exceljs.min.js"></script>
     <script src="slotColors.js"></script>
-    <script src="admin-dashboard.js?v=54"></script>
+    <script src="admin-dashboard.js?v=55"></script>
 </body>
 
 </html>

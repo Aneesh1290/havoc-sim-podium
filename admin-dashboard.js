@@ -193,7 +193,7 @@ async function loadBookings() {
     let rawBookings = await res.json();
     if (Array.isArray(rawBookings)) {
         rawBookings.forEach(b => {
-            if (String(b.order_id || '').startsWith('PAID_FZ_221')) {
+            if (String(b.order_id || '').includes('_FZ_')) {
                 b.price = 0;
                 b.amount_due = 0;
             }
@@ -5846,6 +5846,7 @@ window.renderPaymentLinksPageHistory = () => {
                         <a href="${waTarget}?text=${encodeURIComponent(`Hi! Here is your payment link for Havoc Sim Podium: ₹${parseFloat(pl.amount).toFixed(2)}\n${fullUrl}`)}" target="_blank" style="padding: 0.45rem 0.85rem; background: rgba(37,211,102,0.15); color: #25D366; border: 1px solid rgba(37,211,102,0.3); border-radius: 8px; text-decoration: none; font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 4px;">💬 WhatsApp</a>
                         <a href="${fullUrl}" target="_blank" style="padding: 0.45rem 0.85rem; background: rgba(229,184,105,0.15); color: var(--gold); border: 1px solid rgba(229,184,105,0.3); border-radius: 8px; text-decoration: none; font-size: 0.82rem; font-weight: 600;">Open ↗</a>
                         ${(isPaid && pl.icici_txn_id) ? `<button type="button" onclick="refundPaymentLink('${pl.link_id}', '${parseFloat(pl.amount).toFixed(2)}', '${pl.icici_txn_id}')" style="padding: 0.45rem 0.85rem; background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid rgba(239,68,68,0.35); border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">↩️ Refund</button>` : ''}
+                        ${!isPaid && pl.status !== 'REFUNDED' ? `<button type="button" onclick="deletePaymentLink('${pl.link_id}')" style="padding: 0.45rem 0.85rem; background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid rgba(239,68,68,0.35); border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">🗑️ Delete</button>` : ''}
                     </div>
                 </div>
             `;
@@ -10400,5 +10401,33 @@ window.refundPaymentLink = async function(linkId, amount, txnId) {
         }
     } catch (e) {
         alert('Network error processing refund.');
+    }
+};
+
+window.deletePaymentLink = async function(linkId) {
+    if (!confirm(`Delete pending payment link #${linkId}?`)) return;
+    try {
+        const res = await fetchAuth(`/api/admin/payment-links/${encodeURIComponent(linkId)}`, { method: 'DELETE' });
+        if (res.ok) {
+            if (typeof window.loadPaymentLinksPageHistory === 'function') window.loadPaymentLinksPageHistory();
+        } else {
+            alert('Failed to delete payment link.');
+        }
+    } catch (e) {
+        alert('Network error deleting payment link.');
+    }
+};
+
+window.deleteAllPendingPaymentLinks = async function() {
+    if (!confirm('Delete ALL pending/failed payment links? Paid links will not be affected.')) return;
+    try {
+        const res = await fetchAuth('/api/admin/payment-links/pending/all', { method: 'DELETE' });
+        if (res.ok) {
+            if (typeof window.loadPaymentLinksPageHistory === 'function') window.loadPaymentLinksPageHistory();
+        } else {
+            alert('Failed to delete pending payment links.');
+        }
+    } catch (e) {
+        alert('Network error deleting pending payment links.');
     }
 };
