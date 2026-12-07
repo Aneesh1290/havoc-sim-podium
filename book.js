@@ -1134,7 +1134,6 @@ document.addEventListener("DOMContentLoaded", () => {
                             <div style="flex:1; margin-top:0.15rem; width: 100%; min-width: 0;">
                                 <div class="inst-name" style="font-weight:700; font-size:0.84rem; line-height:1.25; overflow-wrap: anywhere; color:#0f172a;">${inst.name}</div>
                                 <div class="inst-role" style="font-size:0.68rem; color:#64748b; margin-top:2px; line-height:1.25; overflow-wrap: anywhere;">${inst.role || 'Instructor'}</div>
-                                ${inst.notice_hours > 0 ? `<div class="inst-badge" style="display:inline-block; margin-top:3px; font-size:0.64rem; color:var(--accent-red, #e11d24); background:rgba(225,29,36,0.08); border:1px solid rgba(225,29,36,0.25); padding:1px 5px; border-radius:10px; font-weight:700;">🌟 ${inst.notice_hours}h Prior</div>` : ''}
                             </div>
                             <div class="inst-price" style="font-weight:800; color:var(--accent-red, #e11d24); font-size:0.88rem; margin-top:0.1rem;">+ ₹${inst.fee != null ? inst.fee : 500}</div>
                             ${inst.biography ? `<div class="inst-bio-toggle" style="margin-top: 0.2rem; font-size: 0.72rem; color: #2563eb; text-decoration: underline; z-index: 2; position: relative;" onclick="event.stopPropagation(); window.openBookInstructorBio(${inst.id})">View Details</div>` : ''}
