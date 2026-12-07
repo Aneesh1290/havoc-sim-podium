@@ -2112,9 +2112,9 @@ app.get('/api/admin/instructor-reminder-settings', verifyToken, verifySuperAdmin
 });
 
 app.post('/api/admin/instructor-reminder-settings', verifyToken, verifySuperAdmin, (req, res) => {
-    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('inst_reminder_enabled', ?)", [req.body.enabled ? '1' : '0']);
-    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('inst_reminder_minutes', ?)", [String(parseInt(req.body.minutes, 10) || 30)]);
-    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('inst_reminder_template', ?)", [String(req.body.template || 'havoc_instructor_reminder').trim()]);
+    db.run("INSERT INTO settings (key, value) VALUES ('inst_reminder_enabled', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [req.body.enabled ? '1' : '0']);
+    db.run("INSERT INTO settings (key, value) VALUES ('inst_reminder_minutes', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(parseInt(req.body.minutes, 10) || 30)]);
+    db.run("INSERT INTO settings (key, value) VALUES ('inst_reminder_template', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(req.body.template || 'havoc_instructor_reminder').trim()]);
     res.json({ success: true });
 });
 
@@ -2170,8 +2170,8 @@ app.get('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin,
 app.post('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin, (req, res) => {
     const phones = Array.isArray(req.body.phones) ? req.body.phones : [];
     const template = String(req.body.template || 'havoc_pilot_booking_alert').trim();
-    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('pilot_notif_phones', ?)", [JSON.stringify(phones)]);
-    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('pilot_notif_template', ?)", [template]);
+    db.run("INSERT INTO settings (key, value) VALUES ('pilot_notif_phones', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(phones)]);
+    db.run("INSERT INTO settings (key, value) VALUES ('pilot_notif_template', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [template]);
     res.json({ success: true });
 });
 
@@ -2231,7 +2231,7 @@ app.post('/api/admin/desk-paylink-settings', verifyToken, verifySuperAdmin, (req
     if (req.body.defaultPaymentMethod) {
         pairs.push(['default_payment_method', String(req.body.defaultPaymentMethod)]);
     }
-    pairs.forEach(([k, v]) => db.run("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", [k, v]));
+    pairs.forEach(([k, v]) => db.run("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [k, v]));
     res.json({ success: true });
 });
 
@@ -2260,7 +2260,7 @@ app.post('/api/admin/admin-alert-settings', verifyToken, verifySuperAdmin, (req,
         ['admin_alert_brand', String(req.body.brand || 'Havoc Sim Podium').trim()],
         ['admin_alert_template', String(req.body.template || 'havoc_admin_booking_reminder').trim()]
     ];
-    pairs.forEach(([k, v]) => db.run("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", [k, v]));
+    pairs.forEach(([k, v]) => db.run("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [k, v]));
     res.json({ success: true });
 });
 
