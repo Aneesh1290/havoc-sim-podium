@@ -10490,3 +10490,74 @@ window.removeInstructorPhone = function(idx) {
     _instructorPhonesList.splice(idx, 1);
     renderInstructorPhonesChips();
 };
+
+let _instDailyPhones = [];
+
+function renderInstDailyPhones() {
+    const el = document.getElementById('instDailyPhonesList');
+    if (!el) return;
+    el.innerHTML = _instDailyPhones.map((p, i) => `
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:9999px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:#059669;font-size:0.78rem;font-weight:700;font-family:monospace;">
+            📞 ${p} <button type="button" onclick="_instDailyPhones.splice(${i},1);renderInstDailyPhones();" style="background:none;border:none;color:#ef4444;font-weight:900;cursor:pointer;padding:0;">&times;</button>
+        </span>
+    `).join('');
+}
+
+window.addInstDailyPhone = function() {
+    const inp = document.getElementById('instDailyPhoneInput');
+    const v = (inp?.value || '').trim();
+    if (!v) return;
+    if (!_instDailyPhones.includes(v)) _instDailyPhones.push(v);
+    if (inp) inp.value = '';
+    renderInstDailyPhones();
+};
+
+async function loadInstDailySettings() {
+    try {
+        const res = await fetchAuth('/api/admin/instructor-daily-summary-settings');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (document.getElementById('instDailyEnabled')) document.getElementById('instDailyEnabled').checked = !!data.enabled;
+        if (document.getElementById('instDailyTime') && data.time) document.getElementById('instDailyTime').value = data.time;
+        if (document.getElementById('instDailyTemplate') && data.template) document.getElementById('instDailyTemplate').value = data.template;
+        _instDailyPhones = Array.isArray(data.phones) ? data.phones : [];
+        renderInstDailyPhones();
+    } catch (e) {}
+}
+
+window.saveInstDailySettings = async function() {
+    const btn = document.getElementById('saveInstDailyBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try {
+        const res = await fetchAuth('/api/admin/instructor-daily-summary-settings', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                enabled: !!document.getElementById('instDailyEnabled')?.checked,
+                time: document.getElementById('instDailyTime')?.value || '10:00',
+                template: document.getElementById('instDailyTemplate')?.value || 'havoc_daily_instructor_status',
+                phones: _instDailyPhones
+            })
+        });
+        if (res.ok) alert('Daily instructor summary settings saved!');
+        else alert('Failed to save settings.');
+    } catch (e) { alert('Network error.'); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = orig; } }
+};
+
+window.sendInstDailySummaryNow = async function() {
+    const btn = document.getElementById('sendInstDailyNowBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    try {
+        const res = await fetchAuth('/api/admin/instructor-daily-summary-send', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
+        });
+        const data = await res.json();
+        if (res.ok) alert(data.message || 'Summary sent!');
+        else alert(data.error || 'Failed to send summary.');
+    } catch (e) { alert('Network error.'); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = orig; } }
+};
+
+document.addEventListener('DOMContentLoaded', loadInstDailySettings);

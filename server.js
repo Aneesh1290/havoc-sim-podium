@@ -2207,6 +2207,100 @@ app.post('/api/admin/payment-links/:linkId/refund', verifyToken, async (req, res
     });
 });
 
+app.get('/api/admin/instructor-daily-summary-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    db.all("SELECT key, value FROM settings WHERE key IN ('inst_daily_enabled', 'inst_daily_time', 'inst_daily_phones', 'inst_daily_template')", [], (err, rows) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        const map = {};
+        (rows || []).forEach(r => { map[r.key] = r.value; });
+        let phones = [];
+        try { phones = JSON.parse(map.inst_daily_phones || '[]'); } catch (e) {}
+        res.json({
+            enabled: map.inst_daily_enabled === '1',
+            time: map.inst_daily_time || '10:00',
+            phones: Array.isArray(phones) ? phones : [],
+            template: map.inst_daily_template || 'havoc_daily_instructor_status'
+        });
+    });
+});
+
+app.post('/api/admin/instructor-daily-summary-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    const phones = Array.isArray(req.body.phones) ? req.body.phones : [];
+    db.run("INSERT INTO settings (key, value) VALUES ('inst_daily_enabled', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [req.body.enabled ? '1' : '0']);
+    db.run("INSERT INTO settings (key, value) VALUES ('inst_daily_time', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(req.body.time || '10:00')]);
+    db.run("INSERT INTO settings (key, value) VALUES ('inst_daily_phones', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(phones)]);
+    db.run("INSERT INTO settings (key, value) VALUES ('inst_daily_template', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(req.body.template || 'havoc_daily_instructor_status').trim()]);
+    res.json({ success: true });
+});
+
+async function dispatchDailyInstructorSummary(overridePhone = null) {
+    return new Promise((resolve) => {
+        db.all("SELECT * FROM instructors ORDER BY id ASC", [], (err, instructors) => {
+            if (err) return resolve({ success: false, error: 'Database error' });
+            const now = new Date();
+            const istOffset = 5.5 * 60 * 60 * 1000;
+            const istDate = new Date(now.getTime() + istOffset);
+            const isoToday = istDate.toISOString().slice(0, 10);
+            const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+            const weekday = days[istDate.getUTCDay()];
+
+            const activeList = (instructors || []).filter(i => (i.status || '').toLowerCase() === 'available').map(i => {
+                let slotsCount = 'All Slots';
+                if (i.schedule_json) {
+                    try {
+                        const sched = JSON.parse(i.schedule_json);
+                        const daySlots = (sched.dates && sched.dates[isoToday] !== undefined) ? sched.dates[isoToday] : (sched.weekly && sched.weekly[weekday]);
+                        if (Array.isArray(daySlots)) {
+                            if (daySlots.length === 0) return null;
+                            slotsCount = `${daySlots.length} slots`;
+                        }
+                    } catch (e) {}
+                }
+                return `${i.name} (${i.role || 'Instructor'} - ${slotsCount})`;
+            }).filter(Boolean);
+
+            const summaryText = activeList.length ? activeList.join(', ') : 'No instructors active today';
+
+            db.all("SELECT key, value FROM settings WHERE key IN ('inst_daily_phones', 'inst_daily_template')", [], async (sErr, rows) => {
+                const map = {};
+                (rows || []).forEach(r => { map[r.key] = r.value; });
+                let phones = [];
+                try { phones = JSON.parse(map.inst_daily_phones || '[]'); } catch (e) {}
+                if (overridePhone) phones = [overridePhone];
+                const tpl = map.inst_daily_template || 'havoc_daily_instructor_status';
+                const apiKey = process.env.INTERAKT_API_KEY;
+                if (!apiKey || !phones.length) return resolve({ success: false, error: 'Missing INTERAKT_API_KEY or recipient phones', summaryText });
+
+                for (const p of phones) {
+                    const digits = String(p).replace(/\D/g, '');
+                    if (digits.length < 10) continue;
+                    const phoneNumber = digits.slice(-10);
+                    const countryCode = digits.length > 10 ? `+${digits.slice(0, digits.length - 10)}` : '+91';
+                    await fetch('https://api.interakt.ai/v1/public/message/', {
+                        method: 'POST',
+                        headers: { 'Authorization': `Basic ${apiKey.trim()}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            countryCode, phoneNumber, callbackData: 'inst_daily_summary', type: 'Template',
+                            template: { name: tpl, languageCode: 'en', bodyValues: [isoToday, String(activeList.length), summaryText] }
+                        })
+                    }).catch(() => {});
+                }
+                resolve({ success: true, count: activeList.length, summaryText });
+            });
+        });
+    });
+}
+
+app.post('/api/admin/instructor-daily-summary-send', verifyToken, verifySuperAdmin, async (req, res) => {
+    const result = await dispatchDailyInstructorSummary(req.body.phone || null);
+    if (!result.success) return res.status(400).json(result);
+    res.json({ success: true, message: `Sent summary (${result.count} active): ${result.summaryText}` });
+});
+
+app.get('/api/cron/instructor-daily-summary', async (req, res) => {
+    const result = await dispatchDailyInstructorSummary();
+    res.json(result);
+});
+
 app.get('/api/admin/instructor-reminder-settings', verifyToken, verifySuperAdmin, (req, res) => {
     db.all("SELECT key, value FROM settings WHERE key IN ('inst_reminder_enabled', 'inst_reminder_minutes', 'inst_reminder_template')", [], (err, rows) => {
         if (err) return res.status(500).json({ error: 'Database error' });

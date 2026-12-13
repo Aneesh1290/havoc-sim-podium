@@ -5299,6 +5299,41 @@
                 </div>
             </div>
 
+            <!-- Daily Instructor Status Summary -->
+            <div class="data-card" style="max-width: 920px; margin-top: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <h3 style="margin: 0; color: #fff; display: flex; align-items: center; gap: 8px;">
+                        <span>📋</span> Daily Instructor Status Summary
+                    </h3>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer;">
+                        <input type="checkbox" id="instDailyEnabled" style="accent-color: #10B981; width: 16px; height: 16px;">
+                        <span>Enabled</span>
+                    </label>
+                </div>
+                <p style="color: var(--muted); font-size: 0.85rem; margin: 0 0 1.2rem 0;">
+                    Send a daily WhatsApp summary of which instructors are active today and their available slots at a set time.
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Send Time (IST)</label>
+                        <input type="time" id="instDailyTime" value="10:00" style="width: 100%; padding: 0.6rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.88rem; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Interakt Template Name</label>
+                        <input type="text" id="instDailyTemplate" value="havoc_daily_instructor_status" style="width: 100%; padding: 0.6rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.88rem; box-sizing: border-box;">
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; margin-bottom: 0.75rem;">
+                    <input type="text" id="instDailyPhoneInput" placeholder="Add recipient phone (+91 9876543210)" style="flex: 1; padding: 0.6rem 0.85rem; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 8px; color: #fff; font-size: 0.88rem;">
+                    <button type="button" onclick="addInstDailyPhone()" class="btn" style="background: #10B981; color: #fff; border: none; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer;">+ Add</button>
+                </div>
+                <div id="instDailyPhonesList" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1rem;"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                    <button type="button" id="sendInstDailyNowBtn" onclick="sendInstDailySummaryNow()" class="btn" style="background: rgba(16,185,129,0.15); color: #10B981; border: 1px solid rgba(16,185,129,0.35); padding: 0.55rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer;">✈️ Send Summary Now</button>
+                    <button type="button" id="saveInstDailyBtn" onclick="saveInstDailySettings()" class="btn" style="background: #10B981; color: #fff; border: none; padding: 0.65rem 1.35rem; border-radius: 10px; font-weight: 700; cursor: pointer;">✓ Save Daily Summary Settings</button>
+                </div>
+            </div>
+
             <style>
                 #tab-settings .data-card {
                     border-radius: 16px !important;
