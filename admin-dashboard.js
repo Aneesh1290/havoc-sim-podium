@@ -10519,6 +10519,7 @@ async function loadInstDailySettings() {
         const data = await res.json();
         if (document.getElementById('instDailyEnabled')) document.getElementById('instDailyEnabled').checked = !!data.enabled;
         if (document.getElementById('instDailyTime') && data.time) document.getElementById('instDailyTime').value = data.time;
+        if (document.getElementById('instDailyTime2') && data.time2) document.getElementById('instDailyTime2').value = data.time2;
         if (document.getElementById('instDailyTemplate') && data.template) document.getElementById('instDailyTemplate').value = data.template;
         _instDailyPhones = Array.isArray(data.phones) ? data.phones : [];
         renderInstDailyPhones();
@@ -10535,6 +10536,7 @@ window.saveInstDailySettings = async function() {
             body: JSON.stringify({
                 enabled: !!document.getElementById('instDailyEnabled')?.checked,
                 time: document.getElementById('instDailyTime')?.value || '10:00',
+                time2: document.getElementById('instDailyTime2')?.value || '17:00',
                 template: document.getElementById('instDailyTemplate')?.value || 'havoc_daily_instructor_status',
                 phones: _instDailyPhones
             })

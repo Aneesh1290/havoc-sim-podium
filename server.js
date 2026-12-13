@@ -2208,7 +2208,7 @@ app.post('/api/admin/payment-links/:linkId/refund', verifyToken, async (req, res
 });
 
 app.get('/api/admin/instructor-daily-summary-settings', verifyToken, verifySuperAdmin, (req, res) => {
-    db.all("SELECT key, value FROM settings WHERE key IN ('inst_daily_enabled', 'inst_daily_time', 'inst_daily_phones', 'inst_daily_template')", [], (err, rows) => {
+    db.all("SELECT key, value FROM settings WHERE key IN ('inst_daily_enabled', 'inst_daily_time', 'inst_daily_time2', 'inst_daily_phones', 'inst_daily_template')", [], (err, rows) => {
         if (err) return res.status(500).json({ error: 'Database error' });
         const map = {};
         (rows || []).forEach(r => { map[r.key] = r.value; });
@@ -2217,6 +2217,7 @@ app.get('/api/admin/instructor-daily-summary-settings', verifyToken, verifySuper
         res.json({
             enabled: map.inst_daily_enabled === '1',
             time: map.inst_daily_time || '10:00',
+            time2: map.inst_daily_time2 || '17:00',
             phones: Array.isArray(phones) ? phones : [],
             template: map.inst_daily_template || 'havoc_daily_instructor_status'
         });
@@ -2227,6 +2228,7 @@ app.post('/api/admin/instructor-daily-summary-settings', verifyToken, verifySupe
     const phones = Array.isArray(req.body.phones) ? req.body.phones : [];
     db.run("INSERT INTO settings (key, value) VALUES ('inst_daily_enabled', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [req.body.enabled ? '1' : '0']);
     db.run("INSERT INTO settings (key, value) VALUES ('inst_daily_time', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(req.body.time || '10:00')]);
+    db.run("INSERT INTO settings (key, value) VALUES ('inst_daily_time2', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(req.body.time2 || '17:00')]);
     db.run("INSERT INTO settings (key, value) VALUES ('inst_daily_phones', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(phones)]);
     db.run("INSERT INTO settings (key, value) VALUES ('inst_daily_template', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(req.body.template || 'havoc_daily_instructor_status').trim()]);
     res.json({ success: true });
