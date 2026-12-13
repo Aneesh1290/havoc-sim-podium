@@ -1235,20 +1235,30 @@ app.post('/api/admin/forgot-password', (req, res) => {
                             countryCode, phoneNumber, callbackData: 'admin_forgot_pw', type: 'Template',
                             template: { name: tpl, languageCode: 'en', bodyValues: [otp] }
                         })
-                    }).catch(() => {});
+                    }).then(async r => {
+                        if (!r.ok) console.error('[ForgotPW Interakt]', r.status, await r.text());
+                    }).catch(e => console.error('[ForgotPW Interakt Err]', e.message));
                 });
             }
 
             // Send OTP via Email to configured emails
-            if (typeof transporter !== 'undefined' && emails.length) {
-                emails.slice(0, 2).forEach(em => {
-                    transporter.sendMail({
-                        from: process.env.EMAIL_USER || 'havochobbysim@gmail.com',
-                        to: em,
-                        subject: `Havoc Sim Podium — Password Reset OTP for ${user.username}`,
-                        text: `Your OTP to reset the password for "${user.username}" is: ${otp}\n\nThis OTP is valid for 10 minutes.`
-                    }).catch(() => {});
-                });
+            if (process.env.EMAIL_USER && process.env.EMAIL_PASS && emails.length) {
+                try {
+                    const mailer = nodemailer.createTransport({
+                        service: 'gmail',
+                        auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS }
+                    });
+                    emails.slice(0, 2).forEach(em => {
+                        mailer.sendMail({
+                            from: process.env.EMAIL_USER,
+                            to: em,
+                            subject: `Havoc Sim Podium — Password Reset OTP for ${user.username}`,
+                            text: `Your OTP to reset the password for "${user.username}" is: ${otp}\n\nThis OTP is valid for 10 minutes.`
+                        }).catch(e => console.error('[ForgotPW Email Err]', e.message));
+                    });
+                } catch (mailErr) {
+                    console.error('[ForgotPW Mailer Err]', mailErr.message);
+                }
             }
 
             res.json({ success: true, message: `OTP sent to ${phones.length} phone(s) and ${emails.length} email(s).` });
