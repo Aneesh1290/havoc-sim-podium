@@ -241,6 +241,10 @@ window.submitForgotPwReset = async function() {
         const data = await res.json();
         if (res.ok) {
             alert(data.message || 'Password updated!');
+            document.getElementById('fpOtp').value = '';
+            document.getElementById('fpNewPw').value = '';
+            document.getElementById('fpMsg').textContent = '';
+            document.getElementById('fpVerifyStep').style.display = 'none';
             document.getElementById('forgotPwBox').style.display = 'none';
         } else {
             if (msg) msg.textContent = data.error || 'Reset failed.';
