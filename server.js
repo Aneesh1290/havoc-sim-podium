@@ -4288,18 +4288,21 @@ function notifyAssignedInstructors(rows) {
                 }
             }
 
-            // 2. Send WhatsApp Notification
+            // 2. Send WhatsApp Notification (supports multiple phone numbers)
             if (instructor.phone) {
                 const isDuo = (Number(row.players) === 2 || row.player_two_name);
                 const sessionDetails = `${row.item_name || 'Simulator'}${isDuo ? ' (2-Player Duo)' : ''}`;
-                sendInstructorBookingWhatsApp({
-                    instructorName: instructor.name,
-                    instructorPhone: instructor.phone,
-                    studentName: row.name,
-                    sessionDetails,
-                    date: row.booking_date,
-                    timeSlot: row.booking_time
-                }).catch(err => console.error('[Interakt WhatsApp] Unhandled instructor alert error:', err.message));
+                const phoneList = String(instructor.phone).split(',').map(p => p.trim()).filter(Boolean);
+                phoneList.forEach(phone => {
+                    sendInstructorBookingWhatsApp({
+                        instructorName: instructor.name,
+                        instructorPhone: phone,
+                        studentName: row.name,
+                        sessionDetails,
+                        date: row.booking_date,
+                        timeSlot: row.booking_time
+                    }).catch(err => console.error('[Interakt WhatsApp] Unhandled instructor alert error:', err.message));
+                });
             }
         });
     });

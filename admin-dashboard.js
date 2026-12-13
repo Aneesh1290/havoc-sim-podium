@@ -3092,7 +3092,10 @@ if (instructorForm) {
                 return;
             }
         }
-        formData.append('phone', `${instCode} ${instPhoneDigits}`);
+        const typedPhone = instPhoneDigits ? `${instCode}${instPhoneDigits}` : '';
+        const allInstPhones = [..._instructorPhonesList];
+        if (typedPhone && !allInstPhones.includes(typedPhone)) allInstPhones.push(typedPhone);
+        formData.append('phone', allInstPhones.join(', '));
         formData.append('simulator_type', document.getElementById('instructorSimulatorType').value);
         formData.append('age', document.getElementById('instructorAge').value);
         formData.append('role', document.getElementById('instructorRole').value);
@@ -10458,3 +10461,32 @@ window.saveForgotPwSettings = async function() {
 };
 
 document.addEventListener('DOMContentLoaded', loadForgotPwSettings);
+
+let _instructorPhonesList = [];
+
+window.renderInstructorPhonesChips = function() {
+    const container = document.getElementById('instructorPhonesChips');
+    if (!container) return;
+    container.innerHTML = _instructorPhonesList.map((p, idx) => `
+        <span style="display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border-radius:9999px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); color:#059669; font-size:0.78rem; font-weight:700; font-family:monospace;">
+            📞 ${p}
+            <button type="button" onclick="removeInstructorPhone(${idx})" style="background:none;border:none;color:#ef4444;font-weight:900;cursor:pointer;padding:0;line-height:1;">&times;</button>
+        </span>
+    `).join('');
+};
+
+window.addInstructorPhone = function() {
+    const cc = document.getElementById('instructorCountryCode')?.value || '+91';
+    const inp = document.getElementById('instructorPhone');
+    const raw = (inp?.value || '').trim().replace(/\s+/g, '');
+    if (!raw) return;
+    const full = raw.startsWith('+') ? raw : `${cc}${raw}`;
+    if (!_instructorPhonesList.includes(full)) _instructorPhonesList.push(full);
+    if (inp) inp.value = '';
+    renderInstructorPhonesChips();
+};
+
+window.removeInstructorPhone = function(idx) {
+    _instructorPhonesList.splice(idx, 1);
+    renderInstructorPhonesChips();
+};
