@@ -1233,7 +1233,7 @@ app.post('/api/admin/forgot-password', (req, res) => {
                         headers: { 'Authorization': `Basic ${interaktApiKey.trim()}`, 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             countryCode, phoneNumber, callbackData: 'admin_forgot_pw', type: 'Template',
-                            template: { name: tpl, languageCode: 'en', bodyValues: [otp] }
+                            template: { name: tpl, languageCode: 'en', bodyValues: [otp], buttonValues: { '0': [otp] } }
                         })
                     }).then(async r => {
                         if (!r.ok) console.error('[ForgotPW Interakt]', r.status, await r.text());
