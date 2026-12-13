@@ -3395,6 +3395,17 @@ app.delete('/api/admin/bookings/:order_id', verifyToken, checkPermission('delete
         OR source_order_id LIKE ? OR source_order_id LIKE ? OR source_order_id LIKE ?
     `;
 
+    // Prevent deleting any PAID or REFUNDED order to preserve payment history
+    db.all(`SELECT id, order_id, status FROM bookings WHERE ${sqlCondition}`, matchConditions, (cErr, existingRows) => {
+        if (cErr) return res.status(500).json({ error: 'Database error checking booking status' });
+        const hasProtected = (existingRows || []).some(r =>
+            ['PAID', 'ATTENDED', 'CASH', 'REFUNDED'].includes((r.status || '').toUpperCase()) ||
+            String(r.order_id || '').toUpperCase().startsWith('PAID_')
+        );
+        if (hasProtected) {
+            return res.status(403).json({ error: 'Paid or refunded orders cannot be deleted. Payment history is preserved.' });
+        }
+
     // 1. Delete from bookings table
     db.run(`DELETE FROM bookings WHERE ${sqlCondition}`, matchConditions, function (bErr) {
         if (bErr) {
@@ -3429,6 +3440,7 @@ app.delete('/api/admin/bookings/:order_id', verifyToken, checkPermission('delete
                 locksDeleted
             });
         });
+    });
     });
 });
 
