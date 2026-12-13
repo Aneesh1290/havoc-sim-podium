@@ -1176,6 +1176,105 @@ app.post('/api/admin/settings/features', verifyToken, (req, res) => {
 });
 
 // 1. Admin Login (Username + Password + TOTP)
+const _forgotPasswordOtps = new Map();
+
+app.get('/api/admin/forgot-password-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    db.all("SELECT key, value FROM settings WHERE key IN ('forgot_pw_phones', 'forgot_pw_emails')", [], (err, rows) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        const map = {};
+        (rows || []).forEach(r => { map[r.key] = r.value; });
+        let phones = [], emails = [];
+        try { phones = JSON.parse(map.forgot_pw_phones || '[]'); } catch (e) {}
+        try { emails = JSON.parse(map.forgot_pw_emails || '[]'); } catch (e) {}
+        res.json({ phones: Array.isArray(phones) ? phones : [], emails: Array.isArray(emails) ? emails : [] });
+    });
+});
+
+app.post('/api/admin/forgot-password-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    const phones = (Array.isArray(req.body.phones) ? req.body.phones : []).map(s => String(s).trim()).filter(Boolean).slice(0, 2);
+    const emails = (Array.isArray(req.body.emails) ? req.body.emails : []).map(s => String(s).trim()).filter(Boolean).slice(0, 2);
+    db.run("INSERT INTO settings (key, value) VALUES ('forgot_pw_phones', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(phones)]);
+    db.run("INSERT INTO settings (key, value) VALUES ('forgot_pw_emails', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(emails)]);
+    res.json({ success: true });
+});
+
+app.post('/api/admin/forgot-password', (req, res) => {
+    const cleanUser = String(req.body.username || '').trim();
+    if (!cleanUser) return res.status(400).json({ error: 'Username is required.' });
+
+    db.get("SELECT id, username FROM admin_auth WHERE LOWER(TRIM(username)) = LOWER(?)", [cleanUser], (err, user) => {
+        if (err || !user) return res.status(404).json({ error: 'User not found.' });
+
+        db.all("SELECT key, value FROM settings WHERE key IN ('forgot_pw_phones', 'forgot_pw_emails')", [], async (sErr, rows) => {
+            const map = {};
+            (rows || []).forEach(r => { map[r.key] = r.value; });
+            let phones = [], emails = [];
+            try { phones = JSON.parse(map.forgot_pw_phones || '[]'); } catch (e) {}
+            try { emails = JSON.parse(map.forgot_pw_emails || '[]'); } catch (e) {}
+
+            if (!phones.length && !emails.length) {
+                return res.status(400).json({ error: 'No recovery phone numbers or email IDs configured in Settings.' });
+            }
+
+            const otp = String(Math.floor(100000 + Math.random() * 900000));
+            _forgotPasswordOtps.set(user.username.toLowerCase(), { otp, expiresAt: Date.now() + 10 * 60 * 1000 });
+
+            // Send OTP via Interakt WhatsApp to configured phones
+            const interaktApiKey = process.env.INTERAKT_API_KEY;
+            if (interaktApiKey && phones.length) {
+                const tpl = process.env.INTERAKT_OTP_TEMPLATE || 'desk_checkin_otp';
+                phones.slice(0, 2).forEach(p => {
+                    const digits = String(p).replace(/\D/g, '');
+                    if (digits.length < 10) return;
+                    const phoneNumber = digits.slice(-10);
+                    const countryCode = digits.length > 10 ? `+${digits.slice(0, digits.length - 10)}` : '+91';
+                    fetch('https://api.interakt.ai/v1/public/message/', {
+                        method: 'POST',
+                        headers: { 'Authorization': `Basic ${interaktApiKey.trim()}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            countryCode, phoneNumber, callbackData: 'admin_forgot_pw', type: 'Template',
+                            template: { name: tpl, languageCode: 'en', bodyValues: [otp] }
+                        })
+                    }).catch(() => {});
+                });
+            }
+
+            // Send OTP via Email to configured emails
+            if (typeof transporter !== 'undefined' && emails.length) {
+                emails.slice(0, 2).forEach(em => {
+                    transporter.sendMail({
+                        from: process.env.EMAIL_USER || 'havochobbysim@gmail.com',
+                        to: em,
+                        subject: `Havoc Sim Podium — Password Reset OTP for ${user.username}`,
+                        text: `Your OTP to reset the password for "${user.username}" is: ${otp}\n\nThis OTP is valid for 10 minutes.`
+                    }).catch(() => {});
+                });
+            }
+
+            res.json({ success: true, message: `OTP sent to ${phones.length} phone(s) and ${emails.length} email(s).` });
+        });
+    });
+});
+
+app.post('/api/admin/reset-password-otp', async (req, res) => {
+    const cleanUser = String(req.body.username || '').trim().toLowerCase();
+    const otp = String(req.body.otp || '').trim();
+    const newPassword = String(req.body.newPassword || '').trim();
+    if (!cleanUser || !otp || newPassword.length < 6) {
+        return res.status(400).json({ error: 'Username, 6-digit OTP, and password (min 6 chars) are required.' });
+    }
+    const record = _forgotPasswordOtps.get(cleanUser);
+    if (!record || record.otp !== otp || Date.now() > record.expiresAt) {
+        return res.status(400).json({ error: 'Invalid or expired OTP.' });
+    }
+    const hash = await bcrypt.hash(newPassword, 10);
+    db.run("UPDATE admin_auth SET password_hash = ?, must_change_password = 0 WHERE LOWER(TRIM(username)) = ?", [hash, cleanUser], (err) => {
+        if (err) return res.status(500).json({ error: 'Failed to update password.' });
+        _forgotPasswordOtps.delete(cleanUser);
+        res.json({ success: true, message: 'Password updated! You can now log in.' });
+    });
+});
+
 app.post('/api/admin/login', (req, res) => {
     const { username, password, token } = req.body;
 
@@ -2112,6 +2211,9 @@ app.get('/api/admin/instructor-reminder-settings', verifyToken, verifySuperAdmin
 });
 
 app.post('/api/admin/instructor-reminder-settings', verifyToken, verifySuperAdmin, (req, res) => {
+    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('inst_reminder_enabled', ?)", [req.body.enabled ? '1' : '0']);
+    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('inst_reminder_minutes', ?)", [String(parseInt(req.body.minutes, 10) || 30)]);
+    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('inst_reminder_template', ?)", [String(req.body.template || 'havoc_instructor_reminder').trim()]);
     db.run("INSERT INTO settings (key, value) VALUES ('inst_reminder_enabled', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [req.body.enabled ? '1' : '0']);
     db.run("INSERT INTO settings (key, value) VALUES ('inst_reminder_minutes', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(parseInt(req.body.minutes, 10) || 30)]);
     db.run("INSERT INTO settings (key, value) VALUES ('inst_reminder_template', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(req.body.template || 'havoc_instructor_reminder').trim()]);
@@ -2170,6 +2272,8 @@ app.get('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin,
 app.post('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin, (req, res) => {
     const phones = Array.isArray(req.body.phones) ? req.body.phones : [];
     const template = String(req.body.template || 'havoc_pilot_booking_alert').trim();
+    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('pilot_notif_phones', ?)", [JSON.stringify(phones)]);
+    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('pilot_notif_template', ?)", [template]);
     db.run("INSERT INTO settings (key, value) VALUES ('pilot_notif_phones', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(phones)]);
     db.run("INSERT INTO settings (key, value) VALUES ('pilot_notif_template', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [template]);
     res.json({ success: true });
@@ -2231,6 +2335,7 @@ app.post('/api/admin/desk-paylink-settings', verifyToken, verifySuperAdmin, (req
     if (req.body.defaultPaymentMethod) {
         pairs.push(['default_payment_method', String(req.body.defaultPaymentMethod)]);
     }
+    pairs.forEach(([k, v]) => db.run("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", [k, v]));
     pairs.forEach(([k, v]) => db.run("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [k, v]));
     res.json({ success: true });
 });
@@ -2260,6 +2365,7 @@ app.post('/api/admin/admin-alert-settings', verifyToken, verifySuperAdmin, (req,
         ['admin_alert_brand', String(req.body.brand || 'Havoc Sim Podium').trim()],
         ['admin_alert_template', String(req.body.template || 'havoc_admin_booking_reminder').trim()]
     ];
+    pairs.forEach(([k, v]) => db.run("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", [k, v]));
     pairs.forEach(([k, v]) => db.run("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [k, v]));
     res.json({ success: true });
 });

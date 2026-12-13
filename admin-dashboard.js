@@ -10423,3 +10423,38 @@ window.deleteAllPendingPaymentLinks = async function() {
         alert('Network error deleting pending payment links.');
     }
 };
+
+async function loadForgotPwSettings() {
+    try {
+        const res = await fetchAuth('/api/admin/forgot-password-settings');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.phones?.[0] && document.getElementById('fpPhone1')) document.getElementById('fpPhone1').value = data.phones[0];
+        if (data.phones?.[1] && document.getElementById('fpPhone2')) document.getElementById('fpPhone2').value = data.phones[1];
+        if (data.emails?.[0] && document.getElementById('fpEmail1')) document.getElementById('fpEmail1').value = data.emails[0];
+        if (data.emails?.[1] && document.getElementById('fpEmail2')) document.getElementById('fpEmail2').value = data.emails[1];
+    } catch (e) {}
+}
+
+window.saveForgotPwSettings = async function() {
+    const btn = document.getElementById('saveFpSettingsBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try {
+        const phones = [document.getElementById('fpPhone1')?.value, document.getElementById('fpPhone2')?.value].map(s => (s || '').trim()).filter(Boolean);
+        const emails = [document.getElementById('fpEmail1')?.value, document.getElementById('fpEmail2')?.value].map(s => (s || '').trim()).filter(Boolean);
+        const res = await fetchAuth('/api/admin/forgot-password-settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phones, emails })
+        });
+        if (res.ok) alert('Recovery contacts saved!');
+        else alert('Failed to save recovery contacts.');
+    } catch (e) {
+        alert('Network error saving recovery contacts.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+document.addEventListener('DOMContentLoaded', loadForgotPwSettings);

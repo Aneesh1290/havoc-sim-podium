@@ -195,3 +195,57 @@ if (resetForm) {
         }
     });
 }
+
+window.openForgotPwBox = function() {
+    const box = document.getElementById('forgotPwBox');
+    if (box) box.style.display = 'block';
+    const u = document.getElementById('username')?.value;
+    if (u && document.getElementById('fpUsername')) document.getElementById('fpUsername').value = u;
+};
+
+window.sendForgotPwOtp = async function() {
+    const username = document.getElementById('fpUsername')?.value.trim();
+    const msg = document.getElementById('fpMsg');
+    if (!username) { if (msg) msg.textContent = 'Please enter your username.'; return; }
+    const btn = document.getElementById('fpSendOtpBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    try {
+        const res = await fetch('/api/admin/forgot-password', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            if (msg) msg.textContent = data.message || 'OTP sent!';
+            document.getElementById('fpVerifyStep').style.display = 'block';
+        } else {
+            if (msg) msg.textContent = data.error || 'Failed to send OTP.';
+        }
+    } catch (e) {
+        if (msg) msg.textContent = 'Network error.';
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Send OTP'; }
+    }
+};
+
+window.submitForgotPwReset = async function() {
+    const username = document.getElementById('fpUsername')?.value.trim();
+    const otp = document.getElementById('fpOtp')?.value.trim();
+    const newPassword = document.getElementById('fpNewPw')?.value.trim();
+    const msg = document.getElementById('fpMsg');
+    try {
+        const res = await fetch('/api/admin/reset-password-otp', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, otp, newPassword })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            alert(data.message || 'Password updated!');
+            document.getElementById('forgotPwBox').style.display = 'none';
+        } else {
+            if (msg) msg.textContent = data.error || 'Reset failed.';
+        }
+    } catch (e) {
+        if (msg) msg.textContent = 'Network error.';
+    }
+};

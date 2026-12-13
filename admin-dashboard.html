@@ -5270,6 +5270,37 @@
                 </div>
             </div>
 
+            <!-- Forgot Password Recovery Contacts -->
+            <div class="data-card" style="max-width: 920px; margin-top: 1.5rem;">
+                <h3 style="margin: 0 0 0.35rem 0; color: #fff; display: flex; align-items: center; gap: 8px;">
+                    <span>🔐</span> Forgot Password Recovery Contacts
+                </h3>
+                <p style="color: var(--muted); font-size: 0.85rem; margin: 0 0 1.2rem 0;">
+                    When someone uses Forgot Password on the Admin/Staff login page, the 6-digit OTP is sent to these 2 phone numbers (WhatsApp) and 2 email IDs.
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Recovery Phone 1</label>
+                        <input type="text" id="fpPhone1" placeholder="+91 9876543210" style="width: 100%; padding: 0.6rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.88rem; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Recovery Phone 2</label>
+                        <input type="text" id="fpPhone2" placeholder="+91 9876543210" style="width: 100%; padding: 0.6rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.88rem; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Recovery Email 1</label>
+                        <input type="email" id="fpEmail1" placeholder="admin1@example.com" style="width: 100%; padding: 0.6rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.88rem; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Recovery Email 2</label>
+                        <input type="email" id="fpEmail2" placeholder="admin2@example.com" style="width: 100%; padding: 0.6rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.88rem; box-sizing: border-box;">
+                    </div>
+                </div>
+                <div style="text-align: right;">
+                    <button type="button" id="saveFpSettingsBtn" onclick="saveForgotPwSettings()" class="btn" style="background: #ef4444; color: #fff; border: none; padding: 0.65rem 1.35rem; border-radius: 10px; font-weight: 700; cursor: pointer;">✓ Save Recovery Contacts</button>
+                </div>
+            </div>
+
             <style>
                 #tab-settings .data-card {
                     border-radius: 16px !important;
