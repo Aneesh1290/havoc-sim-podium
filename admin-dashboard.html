@@ -5419,7 +5419,7 @@
                             <div style="position: relative;">
                                 <span
                                     style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 1.2rem; font-weight: 700; color: var(--gold);">₹</span>
-                                <input type="number" id="plPageAmount" step="1" min="1" placeholder="500" required
+                                <input type="number" id="plPageAmount" step="1" min="1" value="0" placeholder="0" required
                                     style="width: 100%; padding: 0.75rem 1rem 0.75rem 2.2rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 10px; color: #fff; font-size: 1.2rem; font-weight: 700; font-family: inherit; outline: none;">
                             </div>
                         </div>
@@ -5561,6 +5561,7 @@
                             <option value="PAID">PAID</option>
                             <option value="PENDING">PENDING</option>
                             <option value="FAILED">FAILED</option>
+                            <option value="REFUNDED">REFUNDED</option>
                         </select>
                         <select id="plFilterSort" onchange="renderPaymentLinksPageHistory()" style="padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, rgba(255,255,255,0.05)); color: var(--text-primary, #fff); font-size: 0.82rem; outline: none; cursor: pointer;">
                             <option value="newest">Newest First</option>

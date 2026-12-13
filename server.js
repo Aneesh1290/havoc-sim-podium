@@ -2155,7 +2155,7 @@ app.delete('/api/admin/payment-links/pending/all', verifyToken, (req, res) => {
 });
 
 app.delete('/api/admin/payment-links/:linkId', verifyToken, (req, res) => {
-    db.run("DELETE FROM payment_links WHERE link_id = ? AND status != 'PAID'", [req.params.linkId], function (err) {
+    db.run("DELETE FROM payment_links WHERE link_id = ? AND status IN ('PENDING', 'FAILED')", [req.params.linkId], function (err) {
         if (err) return res.status(500).json({ error: 'Failed to delete payment link' });
         res.json({ success: true });
     });
@@ -7341,6 +7341,21 @@ app.post('/api/admin/payment-links', verifyToken, (req, res, next) => {
                         venueName: "Havoc Sim Podium",
                         orderSummary: finalDesc
                     });
+                }
+
+                if (finalEmail && process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+                    try {
+                        const mailer = nodemailer.createTransport({
+                            service: 'gmail',
+                            auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS }
+                        });
+                        mailer.sendMail({
+                            from: process.env.EMAIL_USER,
+                            to: finalEmail,
+                            subject: `Havoc Sim Podium — Payment Link for ₹${numAmount.toFixed(2)}`,
+                            text: `Hi ${finalName || 'Customer'},\n\nHere is your secure payment link for ₹${numAmount.toFixed(2)}${finalDesc ? ` (${finalDesc})` : ''}:\n${payUrl}\n\nThank you,\nHavoc Sim Podium`
+                        }).catch(e => console.error('[Payment Link Email Err]', e.message));
+                    } catch (mailErr) {}
                 }
 
                 res.json({
