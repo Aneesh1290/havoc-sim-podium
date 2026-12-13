@@ -2273,20 +2273,26 @@ async function dispatchDailyInstructorSummary(overridePhone = null) {
                 const apiKey = process.env.INTERAKT_API_KEY;
                 if (!apiKey || !phones.length) return resolve({ success: false, error: 'Missing INTERAKT_API_KEY or recipient phones', summaryText });
 
+                let lastErr = null;
                 for (const p of phones) {
                     const digits = String(p).replace(/\D/g, '');
                     if (digits.length < 10) continue;
                     const phoneNumber = digits.slice(-10);
                     const countryCode = digits.length > 10 ? `+${digits.slice(0, digits.length - 10)}` : '+91';
-                    await fetch('https://api.interakt.ai/v1/public/message/', {
+                    const r = await fetch('https://api.interakt.ai/v1/public/message/', {
                         method: 'POST',
                         headers: { 'Authorization': `Basic ${apiKey.trim()}`, 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             countryCode, phoneNumber, callbackData: 'inst_daily_summary', type: 'Template',
                             template: { name: tpl, languageCode: 'en', bodyValues: [isoToday, String(activeList.length), summaryText] }
                         })
-                    }).catch(() => {});
+                    }).catch(e => { lastErr = e.message; return null; });
+                    if (r && !r.ok) {
+                        lastErr = await r.text();
+                        console.error('[DailyInstSummary Interakt]', r.status, lastErr);
+                    }
                 }
+                if (lastErr) return resolve({ success: false, error: `Interakt error: ${lastErr}` });
                 resolve({ success: true, count: activeList.length, summaryText });
             });
         });
