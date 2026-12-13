@@ -2258,7 +2258,8 @@ async function dispatchDailyInstructorSummary(overridePhone = null) {
                 return `${i.name} (${i.role || 'Instructor'} - ${slotsCount})`;
             }).filter(Boolean);
 
-            const summaryText = activeList.length ? activeList.join(', ') : 'No instructors active today';
+            const summaryUrl = `https://www.havocsim.in/instructor-status?date=${isoToday}`;
+            const summaryText = summaryUrl;
 
             db.all("SELECT key, value FROM settings WHERE key IN ('inst_daily_phones', 'inst_daily_template')", [], async (sErr, rows) => {
                 const map = {};
@@ -2294,6 +2295,48 @@ app.post('/api/admin/instructor-daily-summary-send', verifyToken, verifySuperAdm
     const result = await dispatchDailyInstructorSummary(req.body.phone || null);
     if (!result.success) return res.status(400).json(result);
     res.json({ success: true, message: `Sent summary (${result.count} active): ${result.summaryText}` });
+});
+
+app.get('/instructor-status', (req, res) => {
+    const now = new Date();
+    const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+    const isoDate = (req.query.date || istDate.toISOString().slice(0, 10)).trim();
+    const dObj = new Date(isoDate + 'T00:00:00Z');
+    const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const weekday = days[dObj.getUTCDay()];
+
+    db.all("SELECT * FROM instructors ORDER BY id ASC", [], (err, instructors) => {
+        if (err) return res.status(500).send('Database error');
+        const cards = (instructors || []).map(i => {
+            const isAvail = (i.status || '').toLowerCase() === 'available';
+            let slotsHtml = '<span style="color:#059669;font-weight:600;">All Slots Available</span>';
+            let activeToday = isAvail;
+            if (isAvail && i.schedule_json) {
+                try {
+                    const sched = JSON.parse(i.schedule_json);
+                    const daySlots = (sched.dates && sched.dates[isoDate] !== undefined) ? sched.dates[isoDate] : (sched.weekly && sched.weekly[weekday]);
+                    if (Array.isArray(daySlots)) {
+                        if (daySlots.length === 0) {
+                            activeToday = false;
+                            slotsHtml = '<span style="color:#dc2626;font-weight:600;">Day Off</span>';
+                        } else {
+                            slotsHtml = daySlots.map(s => `<span style="display:inline-block;padding:3px 8px;margin:2px;border-radius:6px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:12px;font-weight:600;">${s}</span>`).join('');
+                        }
+                    }
+                } catch (e) {}
+            } else if (!isAvail) {
+                slotsHtml = '<span style="color:#dc2626;font-weight:600;">Offline / Unavailable</span>';
+            }
+            return `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <div><strong style="font-size:16px;color:#0f172a;">${i.name}</strong><div style="font-size:12px;color:#64748b;">${i.role || 'Instructor'}</div></div>
+                    <span style="padding:4px 10px;border-radius:9999px;font-size:12px;font-weight:700;background:${activeToday ? '#dcfce7' : '#fee2e2'};color:${activeToday ? '#166534' : '#991b1b'};">${activeToday ? 'ACTIVE' : 'OFF'}</span>
+                </div>
+                <div style="margin-top:8px;">${slotsHtml}</div>
+            </div>`;
+        }).join('');
+        res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Instructor Status — ${isoDate}</title></head><body style="font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;max-width:720px;margin:0 auto;padding:24px 16px;"><h2 style="margin:0 0 4px 0;">📋 Daily Instructor Status</h2><p style="color:#64748b;margin:0 0 20px 0;">Date: <strong>${isoDate}</strong> (${weekday.toUpperCase()})</p>${cards}</body></html>`);
+    });
 });
 
 app.get('/api/cron/instructor-daily-summary', async (req, res) => {
