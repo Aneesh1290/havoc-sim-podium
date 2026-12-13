@@ -455,16 +455,17 @@
             <button type="submit" class="btn btn-gold" id="submitBtn">Login</button>
         </form>
 
-        <div id="forgotPwBox" style="display: none; margin-top: 1rem; padding: 1rem; border-radius: 10px; border: 1px solid rgba(229,184,105,0.3); background: rgba(255,255,255,0.03);">
+        <style>html, body { overflow-y: auto !important; height: auto !important; min-height: 100vh; }</style>
+        <div id="forgotPwBox" style="display: none; margin-top: 1rem; padding: 1rem; border-radius: 10px; border: 1px solid rgba(229,184,105,0.4); background: #fff;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
                 <strong style="font-size: 0.92rem; color: var(--gold, #e5b869);">Reset Password via OTP</strong>
                 <button type="button" onclick="document.getElementById('forgotPwBox').style.display='none'" style="background:none;border:none;color:#aaa;font-size:1.2rem;cursor:pointer;">&times;</button>
             </div>
-            <input type="text" id="fpUsername" placeholder="Enter username" style="width:100%;padding:0.65rem;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.25);color:#fff;margin-bottom:0.6rem;box-sizing:border-box;">
+            <input type="text" id="fpUsername" placeholder="Enter username" style="width:100%;padding:0.65rem;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;margin-bottom:0.6rem;box-sizing:border-box;">
             <button type="button" id="fpSendOtpBtn" onclick="sendForgotPwOtp()" class="btn btn-gold" style="width:100%;margin-bottom:0.75rem;">Send OTP</button>
             <div id="fpVerifyStep" style="display:none;">
-                <input type="text" id="fpOtp" placeholder="Enter 6-digit OTP" style="width:100%;padding:0.65rem;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.25);color:#fff;margin-bottom:0.6rem;box-sizing:border-box;">
-                <input type="password" id="fpNewPw" placeholder="New password (min 6 chars)" style="width:100%;padding:0.65rem;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.25);color:#fff;margin-bottom:0.6rem;box-sizing:border-box;">
+                <input type="text" id="fpOtp" placeholder="Enter 6-digit OTP" style="width:100%;padding:0.65rem;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;margin-bottom:0.6rem;box-sizing:border-box;">
+                <input type="password" id="fpNewPw" placeholder="New password (min 6 chars)" style="width:100%;padding:0.65rem;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;margin-bottom:0.6rem;box-sizing:border-box;">
                 <button type="button" onclick="submitForgotPwReset()" class="btn btn-gold" style="width:100%;">Verify OTP &amp; Reset Password</button>
             </div>
             <div id="fpMsg" style="font-size:0.8rem;margin-top:0.5rem;color:#e5b869;"></div>
