@@ -2328,7 +2328,18 @@ app.get('/instructor-status', (req, res) => {
                             activeToday = false;
                             slotsHtml = '<span style="color:#dc2626;font-weight:600;">Day Off</span>';
                         } else {
-                            slotsHtml = daySlots.map(s => `<span style="display:inline-block;padding:3px 8px;margin:2px;border-radius:6px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:12px;font-weight:600;">${s}</span>`).join('');
+                            const toMins = t => {
+                                const m = String(t).match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+                                if (!m) return 9999;
+                                let h = parseInt(m[1], 10);
+                                const min = parseInt(m[2] || '0', 10);
+                                const mer = m[3].toLowerCase();
+                                if (mer === 'pm' && h < 12) h += 12;
+                                if (mer === 'am' && h === 12) h = 0;
+                                return h * 60 + min;
+                            };
+                            const sorted = [...daySlots].sort((a, b) => toMins(a) - toMins(b));
+                            slotsHtml = sorted.map(s => `<span style="display:inline-block;padding:3px 8px;margin:2px;border-radius:6px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:12px;font-weight:600;">${s}</span>`).join('');
                         }
                     }
                 } catch (e) {}
