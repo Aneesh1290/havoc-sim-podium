@@ -10566,3 +10566,12 @@ window.sendInstDailySummaryNow = async function() {
 };
 
 document.addEventListener('DOMContentLoaded', loadInstDailySettings);
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const odv = document.getElementById('order-details-view');
+            if (odv) odv.style.display = 'none';
+        });
+    });
+});
