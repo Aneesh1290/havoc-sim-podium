@@ -10575,3 +10575,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+window.sendUpcomingPilotBookings = async function() {
+    const btn = document.getElementById('sendUpcomingPilotBtn');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    try {
+        const res = await fetchAuth('/api/admin/pilot-notification-send-upcoming', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
+        });
+        const data = await res.json();
+        if (res.ok) alert(data.message || 'Upcoming pilot bookings sent!');
+        else alert(data.error || 'Failed to send upcoming pilot bookings.');
+    } catch (e) {
+        alert('Network error sending upcoming pilot bookings.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};

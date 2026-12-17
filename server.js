@@ -2447,6 +2447,55 @@ app.post('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin
     res.json({ success: true });
 });
 
+app.post('/api/admin/pilot-notification-send-upcoming', verifyToken, verifySuperAdmin, (req, res) => {
+    db.all("SELECT key, value FROM settings WHERE key IN ('pilot_notif_phones', 'pilot_notif_template')", [], (sErr, rows) => {
+        if (sErr) return res.status(500).json({ error: 'Database error' });
+        const map = {};
+        (rows || []).forEach(r => { map[r.key] = r.value; });
+        let phones = [];
+        try { phones = JSON.parse(map.pilot_notif_phones || '[]'); } catch (e) {}
+        const tpl = map.pilot_notif_template || 'havoc_pilot_booking_alert';
+        const apiKey = process.env.INTERAKT_API_KEY;
+        if (!apiKey || !Array.isArray(phones) || !phones.length) {
+            return res.status(400).json({ error: 'Configure at least one phone number and save settings first.' });
+        }
+
+        db.all("SELECT * FROM bookings WHERE order_id LIKE 'PAID_PILOT_%' AND status IN ('PAID', 'ATTENDED') ORDER BY id DESC LIMIT 20", [], async (bErr, bookings) => {
+            if (bErr) return res.status(500).json({ error: 'Database error fetching pilot bookings' });
+            if (!bookings || !bookings.length) {
+                return res.json({ success: true, message: 'No upcoming pilot bookings found.' });
+            }
+            const byOrder = {};
+            bookings.forEach(b => {
+                const base = String(b.order_id).replace(/_\d+$/, '');
+                if (!byOrder[base]) byOrder[base] = [];
+                byOrder[base].push(b);
+            });
+            let sentCount = 0;
+            for (const [baseId, items] of Object.entries(byOrder)) {
+                const first = items[0];
+                const slotsSummary = items.map(r => `${r.item_name} (${r.booking_date} ${r.booking_time})`).join(', ');
+                for (const p of phones) {
+                    const digits = String(p || '').replace(/\D/g, '');
+                    if (digits.length < 10) continue;
+                    const phoneNumber = digits.slice(-10);
+                    const countryCode = digits.length > 10 ? `+${digits.slice(0, digits.length - 10)}` : '+91';
+                    await fetch('https://api.interakt.ai/v1/public/message/', {
+                        method: 'POST',
+                        headers: { 'Authorization': `Basic ${apiKey.trim()}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            countryCode, phoneNumber, callbackData: `pilot_upcoming_${baseId}`, type: 'Template',
+                            template: { name: tpl, languageCode: 'en', bodyValues: [first.name || 'Pilot', `#${baseId}`, slotsSummary, first.booking_date || '-'] }
+                        })
+                    }).catch(() => {});
+                }
+                sentCount++;
+            }
+            res.json({ success: true, message: `Sent ${sentCount} upcoming pilot booking(s) to ${phones.length} number(s).` });
+        });
+    });
+});
+
 app.post('/api/admin/pilot-notification-test', verifyToken, verifySuperAdmin, async (req, res) => {
     const rawPhone = String(req.body.phone || '').replace(/\D/g, '');
     if (rawPhone.length < 10) return res.status(400).json({ error: 'Enter a valid 10-digit phone number.' });
