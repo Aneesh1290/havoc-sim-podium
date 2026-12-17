@@ -2450,7 +2450,7 @@ app.post('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin
 app.get('/pilot-booking-details', (req, res) => {
     const orderId = String(req.query.orderId || '').replace(/^#+/, '').trim();
     if (!orderId) return res.status(400).send('Order ID required');
-    db.all("SELECT * FROM bookings WHERE order_id LIKE ?", [`${orderId}%`], (err, rows) => {
+    db.all("SELECT * FROM bookings WHERE order_id = ? OR order_id LIKE ?", [orderId, `${orderId}_%`], (err, rows) => {
         if (err || !rows || !rows.length) return res.status(404).send('Booking not found');
         const first = rows[0];
         const itemsHtml = rows.map(r => `<div style="padding:12px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px;background:#fff;">
@@ -2489,7 +2489,8 @@ app.post('/api/admin/pilot-notification-send-upcoming', verifyToken, verifySuper
             const byOrder = {};
             bookings.forEach(b => {
                 if (!isUpcomingDate(b.booking_date)) return;
-                const base = String(b.order_id).replace(/_\d+$/, '');
+                const parts = String(b.order_id || '').split('_');
+                const base = (parts.length >= 4 && /^\d+$/.test(parts[parts.length - 1])) ? parts.slice(0, -1).join('_') : String(b.order_id || '');
                 if (!byOrder[base]) byOrder[base] = [];
                 byOrder[base].push(b);
             });
@@ -8541,7 +8542,7 @@ app.post('/api/upi/callback', async (req, res) => {
         if (response && response.status === 'SUCCESS') {
             const orderId = response.merchantTranId;
             db.run("UPDATE bookings SET status = 'PAID' WHERE order_id LIKE ?", [`${orderId}%`], () => {
-                db.all("SELECT * FROM bookings WHERE order_id LIKE ?", [`${orderId}%`], (err, rows) => {
+                db.all("SELECT * FROM bookings WHERE order_id = ? OR order_id LIKE ?", [orderId, `${orderId}_%`], (err, rows) => {
                     if (!err && rows && rows.length > 0) {
                         sendConfirmationEmail(rows);
                         dispatchBookingWhatsAppNotification(rows, 'Paid Online');
