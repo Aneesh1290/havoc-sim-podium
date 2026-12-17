@@ -4651,11 +4651,14 @@ function dispatchBookingWhatsAppNotification(rows, paymentStatus) {
         paymentStatus
     }).catch(e => console.error('[Interakt WhatsApp] Customer dispatch unhandled rejection:', e));
 
-    // 2. Also send alert copy to configured Admin notification numbers
-    db.get("SELECT value FROM settings WHERE key = 'admin_notification_phones'", (err, row) => {
-        if (err || !row || !row.value) return;
+    // 2. Only send instant alert copy to Admin numbers if Instant Booking Alerts is explicitly enabled
+    db.all("SELECT key, value FROM settings WHERE key IN ('admin_notification_phones', 'admin_alert_instant_enabled')", (err, sRows) => {
+        if (err || !sRows) return;
+        const map = {};
+        sRows.forEach(r => { map[r.key] = r.value; });
+        if (map.admin_alert_instant_enabled !== '1' || !map.admin_notification_phones) return;
         try {
-            const adminPhones = JSON.parse(row.value);
+            const adminPhones = JSON.parse(map.admin_notification_phones);
             if (Array.isArray(adminPhones) && adminPhones.length > 0) {
                 console.log(`[Interakt WhatsApp] Dispatching booking alert to ${adminPhones.length} admin number(s) for Order #${orderId}...`);
                 adminPhones.forEach(adminPhone => {
