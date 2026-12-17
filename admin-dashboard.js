@@ -205,6 +205,15 @@ async function loadBookings() {
     const searchParams = new URLSearchParams(window.location.search);
     const filterSlot = searchParams.get('slot');
     const filterDate = searchParams.get('date');
+    if (searchParams.get('filter') === 'upcoming') {
+        const todayMid = new Date();
+        todayMid.setHours(0, 0, 0, 0);
+        window.allBookings = window.allBookings.filter(b => {
+            const clean = String(b.booking_date || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+            const d = new Date(`${clean} ${todayMid.getFullYear()}`);
+            return !isNaN(d.getTime()) && d >= todayMid;
+        });
+    }
 
     if (filterSlot || (filterDate && filterDate !== 'Today')) {
         const filtered = window.allBookings.filter(b => {

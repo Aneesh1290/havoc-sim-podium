@@ -2632,7 +2632,7 @@ app.post('/api/admin/admin-alert-test', verifyToken, verifySuperAdmin, async (re
                 template: {
                     name: templateName,
                     languageCode: 'en',
-                    bodyValues: [brand, 'Today 5:00 PM - 5:30 PM', '2 Bookings', 'PAID', 'https://www.havocsim.in/admin-dashboard']
+                    bodyValues: [brand, 'Today 5:00 PM - 5:30 PM', '2 Bookings', 'PAID', 'https://www.havocsim.in/admin-dashboard?filter=upcoming']
                 }
             })
         });
