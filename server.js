@@ -2474,7 +2474,14 @@ app.post('/api/admin/pilot-notification-send-upcoming', verifyToken, verifySuper
             let sentCount = 0;
             for (const [baseId, items] of Object.entries(byOrder)) {
                 const first = items[0];
-                const slotsSummary = items.map(r => `${r.item_name} (${r.booking_date} ${r.booking_time})`).join(', ');
+                const grouped = {};
+                items.forEach(r => {
+                    const shortName = String(r.item_name || 'Sim').replace('Flight Sim Pro ', '').replace(' Edition', '');
+                    const key = `${shortName} (${r.booking_date})`;
+                    if (!grouped[key]) grouped[key] = [];
+                    grouped[key].push(r.booking_time);
+                });
+                const slotsSummary = Object.entries(grouped).map(([k, ts]) => `${k}: ${ts.join(', ')}`).join(' | ');
                 for (const p of phones) {
                     const digits = String(p || '').replace(/\D/g, '');
                     if (digits.length < 10) continue;
@@ -9522,7 +9529,14 @@ app.post('/api/pilot/checkout-confirm', async (req, res) => {
                         const apiKey = process.env.INTERAKT_API_KEY;
                         if (!apiKey || !Array.isArray(phones) || !phones.length) return;
                         const first = rows[0];
-                        const slotsSummary = rows.map(r => `${r.item_name} (${r.booking_date} ${r.booking_time})`).join(', ');
+                        const grouped = {};
+                        rows.forEach(r => {
+                            const shortName = String(r.item_name || 'Sim').replace('Flight Sim Pro ', '').replace(' Edition', '');
+                            const key = `${shortName} (${r.booking_date})`;
+                            if (!grouped[key]) grouped[key] = [];
+                            grouped[key].push(r.booking_time);
+                        });
+                        const slotsSummary = Object.entries(grouped).map(([k, ts]) => `${k}: ${ts.join(', ')}`).join(' | ');
                         phones.forEach(p => {
                             const digits = String(p || '').replace(/\D/g, '');
                             if (digits.length < 10) return;
