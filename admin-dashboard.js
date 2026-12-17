@@ -10210,6 +10210,8 @@ async function loadPilotNotifSettings() {
         _pilotNotifPhones = Array.isArray(data.phones) ? data.phones : [];
         const tpl = document.getElementById('pilotNotifTemplate');
         if (tpl && data.template) tpl.value = data.template;
+        const lh = document.getElementById('pilotNotifLeadHours');
+        if (lh && data.leadHours) lh.value = String(data.leadHours);
         renderPilotNotifPhones();
     } catch (e) {}
 }
@@ -10224,7 +10226,8 @@ window.savePilotNotifSettings = async function() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 phones: _pilotNotifPhones,
-                template: document.getElementById('pilotNotifTemplate')?.value || 'havoc_pilot_booking_alert'
+                template: document.getElementById('pilotNotifTemplate')?.value || 'havoc_pilot_booking_alert',
+                leadHours: document.getElementById('pilotNotifLeadHours')?.value || 2
             })
         });
         if (res.ok) alert('Pilot notification settings saved!');

@@ -2422,7 +2422,7 @@ app.post('/api/admin/instructor-reminder-test', verifyToken, verifySuperAdmin, a
 });
 
 app.get('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin, (req, res) => {
-    db.all("SELECT key, value FROM settings WHERE key IN ('pilot_notif_phones', 'pilot_notif_template')", [], (err, rows) => {
+    db.all("SELECT key, value FROM settings WHERE key IN ('pilot_notif_phones', 'pilot_notif_template', 'pilot_notif_lead_hours')", [], (err, rows) => {
         if (err) return res.status(500).json({ error: 'Database error' });
         const map = {};
         (rows || []).forEach(r => { map[r.key] = r.value; });
@@ -2430,7 +2430,8 @@ app.get('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin,
         try { phones = JSON.parse(map.pilot_notif_phones || '[]'); } catch (e) {}
         res.json({
             phones: Array.isArray(phones) ? phones : [],
-            template: map.pilot_notif_template || 'havoc_pilot_booking_alert'
+            template: map.pilot_notif_template || 'havoc_pilot_booking_alert',
+            leadHours: parseInt(map.pilot_notif_lead_hours, 10) || 2
         });
     });
 });
@@ -2442,6 +2443,7 @@ app.post('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin
     db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('pilot_notif_template', ?)", [template]);
     db.run("INSERT INTO settings (key, value) VALUES ('pilot_notif_phones', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(phones)]);
     db.run("INSERT INTO settings (key, value) VALUES ('pilot_notif_template', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [template]);
+    db.run("INSERT INTO settings (key, value) VALUES ('pilot_notif_lead_hours', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(parseInt(req.body.leadHours, 10) || 2)]);
     res.json({ success: true });
 });
 

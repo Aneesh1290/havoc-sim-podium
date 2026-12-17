@@ -5205,9 +5205,22 @@
                 <p style="color: var(--muted); font-size: 0.85rem; margin: 0 0 1.2rem 0;">
                     Automatically notify instructors &amp; multiple configured numbers via WhatsApp whenever a new Pilot Booking is confirmed.
                 </p>
-                <div style="margin-bottom: 1rem;">
-                    <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Interakt Template Name</label>
-                    <input type="text" id="pilotNotifTemplate" value="havoc_pilot_booking_alert" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.9rem; box-sizing: border-box;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Interakt Template Name</label>
+                        <input type="text" id="pilotNotifTemplate" value="havoc_pilot_booking_alert" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.9rem; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem;">Day-of-Booking Reminder (Prior to Slot)</label>
+                        <select id="pilotNotifLeadHours" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.9rem;">
+                            <option value="1">1 Hour Before Slot</option>
+                            <option value="2" selected>2 Hours Before Slot</option>
+                            <option value="3">3 Hours Before Slot</option>
+                            <option value="4">4 Hours Before Slot</option>
+                            <option value="12">12 Hours Before Slot</option>
+                            <option value="24">24 Hours Before Slot</option>
+                        </select>
+                    </div>
                 </div>
                 <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
                     <input type="text" id="pilotNotifPhoneInput" placeholder="Enter phone (e.g. +91 9876543210)" style="flex: 1; padding: 0.65rem 0.85rem; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 8px; color: #fff; font-size: 0.9rem;">
