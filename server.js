@@ -2447,6 +2447,20 @@ app.post('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin
     res.json({ success: true });
 });
 
+app.get('/pilot-booking-details', (req, res) => {
+    const orderId = String(req.query.orderId || '').replace(/^#+/, '').trim();
+    if (!orderId) return res.status(400).send('Order ID required');
+    db.all("SELECT * FROM bookings WHERE order_id LIKE ?", [`${orderId}%`], (err, rows) => {
+        if (err || !rows || !rows.length) return res.status(404).send('Booking not found');
+        const first = rows[0];
+        const itemsHtml = rows.map(r => `<div style="padding:12px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px;background:#fff;">
+            <strong style="color:#0f172a;font-size:15px;">${r.item_name}</strong>
+            <div style="color:#475569;font-size:13px;margin-top:4px;">📅 ${r.booking_date} &nbsp;•&nbsp; ⏰ ${r.booking_time}</div>
+        </div>`).join('');
+        res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pilot Booking #${orderId}</title></head><body style="font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;max-width:600px;margin:0 auto;padding:24px 16px;"><h2 style="margin:0 0 4px 0;">✈️ Pilot Booking Details</h2><p style="color:#64748b;margin:0 0 16px 0;">Order <strong>#${orderId}</strong> • Pilot: <strong>${first.name || 'Pilot'}</strong></p>${itemsHtml}</body></html>`);
+    });
+});
+
 app.post('/api/admin/pilot-notification-send-upcoming', verifyToken, verifySuperAdmin, (req, res) => {
     db.all("SELECT key, value FROM settings WHERE key IN ('pilot_notif_phones', 'pilot_notif_template')", [], (sErr, rows) => {
         if (sErr) return res.status(500).json({ error: 'Database error' });
@@ -2465,8 +2479,16 @@ app.post('/api/admin/pilot-notification-send-upcoming', verifyToken, verifySuper
             if (!bookings || !bookings.length) {
                 return res.json({ success: true, message: 'No upcoming pilot bookings found.' });
             }
+            const nowIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+            const todayMidnight = new Date(Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate()));
+            const isUpcomingDate = (dStr) => {
+                const clean = String(dStr || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+                const parsed = new Date(`${clean} ${nowIst.getUTCFullYear()}`);
+                return isNaN(parsed.getTime()) ? true : parsed >= todayMidnight;
+            };
             const byOrder = {};
             bookings.forEach(b => {
+                if (!isUpcomingDate(b.booking_date)) return;
                 const base = String(b.order_id).replace(/_\d+$/, '');
                 if (!byOrder[base]) byOrder[base] = [];
                 byOrder[base].push(b);
@@ -2474,14 +2496,7 @@ app.post('/api/admin/pilot-notification-send-upcoming', verifyToken, verifySuper
             let sentCount = 0;
             for (const [baseId, items] of Object.entries(byOrder)) {
                 const first = items[0];
-                const grouped = {};
-                items.forEach(r => {
-                    const shortName = String(r.item_name || 'Sim').replace('Flight Sim Pro ', '').replace(' Edition', '');
-                    const key = `${shortName} (${r.booking_date})`;
-                    if (!grouped[key]) grouped[key] = [];
-                    grouped[key].push(r.booking_time);
-                });
-                const slotsSummary = Object.entries(grouped).map(([k, ts]) => `${k}: ${ts.join(', ')}`).join(' | ');
+                const detailsUrl = `https://www.havocsim.in/pilot-booking-details?orderId=${encodeURIComponent(baseId)}`;
                 for (const p of phones) {
                     const digits = String(p || '').replace(/\D/g, '');
                     if (digits.length < 10) continue;
@@ -2492,7 +2507,7 @@ app.post('/api/admin/pilot-notification-send-upcoming', verifyToken, verifySuper
                         headers: { 'Authorization': `Basic ${apiKey.trim()}`, 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             countryCode, phoneNumber, callbackData: `pilot_upcoming_${baseId}`, type: 'Template',
-                            template: { name: tpl, languageCode: 'en', bodyValues: [first.name || 'Pilot', `#${baseId}`, slotsSummary, first.booking_date || '-'] }
+                            template: { name: tpl, languageCode: 'en', bodyValues: [first.name || 'Pilot', `#${baseId}`, detailsUrl, first.booking_date || '-'] }
                         })
                     }).catch(() => {});
                 }
@@ -9529,14 +9544,7 @@ app.post('/api/pilot/checkout-confirm', async (req, res) => {
                         const apiKey = process.env.INTERAKT_API_KEY;
                         if (!apiKey || !Array.isArray(phones) || !phones.length) return;
                         const first = rows[0];
-                        const grouped = {};
-                        rows.forEach(r => {
-                            const shortName = String(r.item_name || 'Sim').replace('Flight Sim Pro ', '').replace(' Edition', '');
-                            const key = `${shortName} (${r.booking_date})`;
-                            if (!grouped[key]) grouped[key] = [];
-                            grouped[key].push(r.booking_time);
-                        });
-                        const slotsSummary = Object.entries(grouped).map(([k, ts]) => `${k}: ${ts.join(', ')}`).join(' | ');
+                        const detailsUrl = `https://www.havocsim.in/pilot-booking-details?orderId=${encodeURIComponent(confirmedOrderId)}`;
                         phones.forEach(p => {
                             const digits = String(p || '').replace(/\D/g, '');
                             if (digits.length < 10) return;
@@ -9553,7 +9561,7 @@ app.post('/api/pilot/checkout-confirm', async (req, res) => {
                                     template: {
                                         name: tpl,
                                         languageCode: 'en',
-                                        bodyValues: [first.customer_name || 'Pilot', `#${confirmedOrderId}`, slotsSummary, first.booking_date || '-']
+                                        bodyValues: [first.customer_name || 'Pilot', `#${confirmedOrderId}`, detailsUrl, first.booking_date || '-']
                                     }
                                 })
                             }).catch(() => {});
