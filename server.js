@@ -2447,6 +2447,77 @@ app.post('/api/admin/pilot-notification-settings', verifyToken, verifySuperAdmin
     res.json({ success: true });
 });
 
+async function runPilotReminderPoller() {
+    return new Promise((resolve) => {
+        db.all("SELECT key, value FROM settings WHERE key IN ('pilot_notif_phones', 'pilot_notif_template', 'pilot_notif_lead_hours')", [], (sErr, sRows) => {
+            if (sErr || !sRows) return resolve({ sent: 0 });
+            const map = {};
+            sRows.forEach(r => { map[r.key] = r.value; });
+            let phones = [];
+            try { phones = JSON.parse(map.pilot_notif_phones || '[]'); } catch (e) {}
+            const tpl = map.pilot_notif_template || 'havoc_pilot_booking_alert';
+            const leadHours = parseInt(map.pilot_notif_lead_hours, 10) || 2;
+            const apiKey = process.env.INTERAKT_API_KEY;
+            if (!apiKey || !Array.isArray(phones) || !phones.length) return resolve({ sent: 0 });
+
+            db.all("SELECT * FROM bookings WHERE order_id LIKE 'PAID_PILOT_%' AND status IN ('PAID', 'ATTENDED') AND (pilot_reminded IS NULL OR pilot_reminded = 0)", [], async (bErr, rows) => {
+                if (bErr || !rows || !rows.length) return resolve({ sent: 0 });
+                const nowMs = Date.now();
+                const nowIst = new Date(nowMs + 5.5 * 60 * 60 * 1000);
+                const byOrder = {};
+                rows.forEach(b => {
+                    const cleanDate = String(b.booking_date || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+                    const m = String(b.booking_time || '').match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+                    if (!m) return;
+                    let h = parseInt(m[1], 10);
+                    const min = parseInt(m[2] || '0', 10);
+                    const mer = m[3].toLowerCase();
+                    if (mer === 'pm' && h < 12) h += 12;
+                    if (mer === 'am' && h === 12) h = 0;
+                    const d = new Date(`${cleanDate} ${nowIst.getUTCFullYear()}`);
+                    if (isNaN(d.getTime())) return;
+                    const slotIstMs = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), h, min, 0) - 5.5 * 60 * 60 * 1000;
+                    const diffHrs = (slotIstMs - nowMs) / (1000 * 60 * 60);
+                    if (diffHrs > 0 && diffHrs <= leadHours) {
+                        const parts = String(b.order_id || '').split('_');
+                        const base = (parts.length >= 4 && /^\d+$/.test(parts[parts.length - 1])) ? parts.slice(0, -1).join('_') : String(b.order_id || '');
+                        if (!byOrder[base]) byOrder[base] = b;
+                    }
+                });
+
+                let sent = 0;
+                for (const [baseId, first] of Object.entries(byOrder)) {
+                    const detailsUrl = `https://www.havocsim.in/pilot-booking-details?orderId=${encodeURIComponent(baseId)}`;
+                    for (const p of phones) {
+                        const digits = String(p || '').replace(/\D/g, '');
+                        if (digits.length < 10) continue;
+                        const phoneNumber = digits.slice(-10);
+                        const countryCode = digits.length > 10 ? `+${digits.slice(0, digits.length - 10)}` : '+91';
+                        await fetch('https://api.interakt.ai/v1/public/message/', {
+                            method: 'POST',
+                            headers: { 'Authorization': `Basic ${apiKey.trim()}`, 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                countryCode, phoneNumber, callbackData: `pilot_rem_${baseId}`, type: 'Template',
+                                template: { name: tpl, languageCode: 'en', bodyValues: [first.name || 'Pilot', `#${baseId}`, detailsUrl, first.booking_date || '-'] }
+                            })
+                        }).catch(() => {});
+                    }
+                    db.run("UPDATE bookings SET pilot_reminded = 1 WHERE order_id = ? OR order_id LIKE ?", [baseId, `${baseId}_%`], () => {});
+                    sent++;
+                }
+                resolve({ sent });
+            });
+        });
+    });
+}
+
+setInterval(runPilotReminderPoller, 5 * 60 * 1000);
+
+app.get('/api/cron/pilot-reminders', async (req, res) => {
+    const result = await runPilotReminderPoller();
+    res.json(result);
+});
+
 app.get('/pilot-booking-details', (req, res) => {
     const orderId = String(req.query.orderId || '').replace(/^#+/, '').trim();
     if (!orderId) return res.status(400).send('Order ID required');
@@ -9854,6 +9925,7 @@ app.listen(PORT, () => {
     // One-time self-healing fix for Order #PAID_SP_160 (Mohan Achar) has concluded.
     db.run("UPDATE bookings SET refund_id = '4000005093021, 3000005094180' WHERE order_id LIKE 'PAID_SP_169%' AND refund_id = '3000005094180'", [], () => { });
     db.run("ALTER TABLE instructors ADD COLUMN allow_multi_sim INTEGER DEFAULT 0", () => { });
+    db.run("ALTER TABLE bookings ADD COLUMN pilot_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN instructor_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE payment_links ADD COLUMN refund_id TEXT", () => { });
     db.run("UPDATE bookings SET price = 0, amount_due = 0 WHERE order_id LIKE 'PAID_FZ_221%'", [], () => { });
