@@ -2138,6 +2138,77 @@
                 left: 0;
             }
         }
+        @media (max-width: 768px) {
+            .instructors-table,
+            .instructors-table tbody {
+                display: block;
+                width: 100%;
+            }
+            .instructors-table thead {
+                display: none;
+            }
+            .instructors-table tbody tr {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 0.5rem 0.85rem;
+                padding: 1rem;
+                border-bottom: 1px solid var(--border);
+            }
+            .instructors-table tbody td {
+                display: block;
+                padding: 0 !important;
+                border: none !important;
+                width: auto;
+                max-width: 100%;
+                word-break: break-word;
+            }
+            /* Photo */
+            .instructors-table tbody td:nth-child(1) {
+                flex: 0 0 auto;
+            }
+            /* Name + @username */
+            .instructors-table tbody td:nth-child(2) {
+                flex: 1 1 140px;
+                min-width: 0;
+            }
+            /* Email */
+            .instructors-table tbody td:nth-child(3) {
+                flex: 1 1 100%;
+                font-size: 0.82rem;
+                color: var(--text-muted);
+            }
+            /* Type, Role, Fee */
+            .instructors-table tbody td:nth-child(4),
+            .instructors-table tbody td:nth-child(5),
+            .instructors-table tbody td:nth-child(6) {
+                font-size: 0.82rem;
+                background: rgba(148, 163, 184, 0.12);
+                padding: 0.25rem 0.55rem !important;
+                border-radius: 6px;
+            }
+            /* Status + Multi-Sim + Pilot Bookings */
+            .instructors-table tbody td:nth-child(7) {
+                flex: 1 1 100%;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 0.5rem 0.9rem;
+                padding-top: 0.25rem !important;
+            }
+            /* Actions */
+            .instructors-table tbody td:nth-child(8) {
+                flex: 1 1 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+                padding-top: 0.35rem !important;
+            }
+            .instructors-table tbody td:nth-child(8) button {
+                flex: 1 1 auto;
+                min-width: 85px;
+            }
+        }
     </style>
 </head>
 
@@ -4724,7 +4795,7 @@
                 </button>
             </div>
             <div class="table-card">
-                <table>
+                <table class="instructors-table">
                     <thead>
                         <tr>
                             <th>Photo</th>
@@ -5436,7 +5507,78 @@
                         word-break: break-word;
                     }
                 }
-            </style>
+                @media (max-width: 768px) {
+            .instructors-table,
+            .instructors-table tbody {
+                display: block;
+                width: 100%;
+            }
+            .instructors-table thead {
+                display: none;
+            }
+            .instructors-table tbody tr {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 0.5rem 0.85rem;
+                padding: 1rem;
+                border-bottom: 1px solid var(--border);
+            }
+            .instructors-table tbody td {
+                display: block;
+                padding: 0 !important;
+                border: none !important;
+                width: auto;
+                max-width: 100%;
+                word-break: break-word;
+            }
+            /* Photo */
+            .instructors-table tbody td:nth-child(1) {
+                flex: 0 0 auto;
+            }
+            /* Name + @username */
+            .instructors-table tbody td:nth-child(2) {
+                flex: 1 1 140px;
+                min-width: 0;
+            }
+            /* Email */
+            .instructors-table tbody td:nth-child(3) {
+                flex: 1 1 100%;
+                font-size: 0.82rem;
+                color: var(--text-muted);
+            }
+            /* Type, Role, Fee */
+            .instructors-table tbody td:nth-child(4),
+            .instructors-table tbody td:nth-child(5),
+            .instructors-table tbody td:nth-child(6) {
+                font-size: 0.82rem;
+                background: rgba(148, 163, 184, 0.12);
+                padding: 0.25rem 0.55rem !important;
+                border-radius: 6px;
+            }
+            /* Status + Multi-Sim + Pilot Bookings */
+            .instructors-table tbody td:nth-child(7) {
+                flex: 1 1 100%;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 0.5rem 0.9rem;
+                padding-top: 0.25rem !important;
+            }
+            /* Actions */
+            .instructors-table tbody td:nth-child(8) {
+                flex: 1 1 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+                padding-top: 0.35rem !important;
+            }
+            .instructors-table tbody td:nth-child(8) button {
+                flex: 1 1 auto;
+                min-width: 85px;
+            }
+        }
+    </style>
         </div>
 
         <!-- ==============================================
