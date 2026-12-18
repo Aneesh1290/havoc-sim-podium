@@ -6039,9 +6039,12 @@ window.lookupCustomerBookings = async () => {
                     <div style="font-weight: 800; color: #fff; font-size: 1.05rem;">👤 ${data.customer_name}</div>
                     <div style="font-size: 0.75rem; color: #10B981; font-weight: 700;">✓ Customer Scheduled for Today (${data.country_code || countryCode} ${data.phone})</div>
                 </div>
-                <span style="font-size: 0.8rem; background: rgba(16,185,129,0.15); color: #10B981; border: 1px solid rgba(16,185,129,0.3); padding: 4px 10px; border-radius: 8px; font-weight: 700;">
-                    ${data.booking_count} Today's Session(s)
-                </span>
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    ${(data.bookings || []).some(b => b.status === 'NO_SHOW') ? `<button type="button" id="allowAllNoShowBtn" onclick="restoreAllNoShowsAndProceed()" style="background: #10B981; color: #fff; border: none; font-weight: 700; font-size: 0.78rem; padding: 4px 10px; border-radius: 8px; cursor: pointer;">✓ Allow All Check-In</button>` : ''}
+                    <span style="font-size: 0.8rem; background: rgba(16,185,129,0.15); color: #10B981; border: 1px solid rgba(16,185,129,0.3); padding: 4px 10px; border-radius: 8px; font-weight: 700;">
+                        ${data.booking_count} Today's Session(s)
+                    </span>
+                </div>
             </div>
             <div style="display: flex; flex-direction: column; gap: 8px;">
         `;
@@ -10600,5 +10603,26 @@ window.sendUpcomingPilotBookings = async function() {
         alert('Network error sending upcoming pilot bookings.');
     } finally {
         if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+};
+
+window.restoreAllNoShowsAndProceed = async function() {
+    const noShows = (window._deskLookupBookings || []).filter(b => b.status === 'NO_SHOW');
+    if (!noShows.length) return;
+    const btn = document.getElementById('allowAllNoShowBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Allowing...'; }
+    try {
+        for (const b of noShows) {
+            await fetchAuth(`/api/admin/bookings/${b.id}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'PAID' })
+            });
+        }
+        if (typeof window.lookupCustomerBookings === 'function') await window.lookupCustomerBookings();
+        if (typeof window.confirmDirectDeskCheckIn === 'function') window.confirmDirectDeskCheckIn();
+    } catch (e) {
+        alert('Error restoring No-Show sessions.');
+        if (btn) { btn.disabled = false; btn.textContent = '✓ Allow All Check-In'; }
     }
 };
