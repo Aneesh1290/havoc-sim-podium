@@ -2949,6 +2949,10 @@ async function loadInstructors() {
                         <input type="checkbox" ${inst.allow_multi_sim ? 'checked' : ''} onchange="toggleInstructorMultiSim(${inst.id}, this.checked)" style="accent-color:var(--gold); cursor:pointer;">
                         <span>Multi-Sim</span>
                     </label>
+                    <label style="display:flex; align-items:center; gap:5px; margin-top:3px; font-size:0.72rem; color:var(--muted); cursor:pointer;">
+                        <input type="checkbox" ${inst.can_view_pilot_bookings ? 'checked' : ''} onchange="toggleInstructorPilotBookings(${inst.id}, this.checked)" style="accent-color:#0ea5e9; cursor:pointer;">
+                        <span>Pilot Bookings</span>
+                    </label>
                 </td>
                 <td>
                     <button class="btn btn-primary btn-sm" onclick='editInstructor(${JSON.stringify(inst).replace(/'/g, "&#39;")})'>Edit</button>
@@ -10624,5 +10628,18 @@ window.restoreAllNoShowsAndProceed = async function() {
     } catch (e) {
         alert('Error restoring No-Show sessions.');
         if (btn) { btn.disabled = false; btn.textContent = '✓ Allow All Check-In'; }
+    }
+};
+
+window.toggleInstructorPilotBookings = async function(id, enabled) {
+    try {
+        const res = await fetchAuth(`/api/admin/instructors/${id}/pilot-bookings`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ can_view_pilot_bookings: enabled ? 1 : 0 })
+        });
+        if (!res.ok) alert('Failed to update Pilot Bookings access');
+    } catch (e) {
+        alert('Network error updating Pilot Bookings access');
     }
 };

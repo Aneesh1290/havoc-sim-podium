@@ -2717,6 +2717,25 @@ app.post('/api/admin/admin-alert-test', verifyToken, verifySuperAdmin, async (re
     }
 });
 
+app.patch('/api/admin/instructors/:id/pilot-bookings', verifyToken, verifySuperAdmin, (req, res) => {
+    const val = req.body.can_view_pilot_bookings ? 1 : 0;
+    db.run("UPDATE instructors SET can_view_pilot_bookings = ? WHERE id = ?", [val, req.params.id], (err) => {
+        if (err) return res.status(500).json({ error: 'Failed to update pilot bookings access' });
+        res.json({ success: true, can_view_pilot_bookings: val });
+    });
+});
+
+app.get('/api/instructor/pilot-bookings', verifyToken, (req, res) => {
+    db.get("SELECT id, can_view_pilot_bookings FROM instructors WHERE id = ?", [req.user.id], (err, inst) => {
+        if (err || !inst) return res.status(403).json({ error: 'Instructor not found' });
+        if (!inst.can_view_pilot_bookings) return res.status(403).json({ error: 'Pilot bookings access not enabled' });
+        db.all("SELECT id, order_id, name, item_name, booking_date, booking_time, status, players, player_two_name FROM bookings WHERE order_id LIKE 'PAID_PILOT_%' AND status IN ('PAID', 'ATTENDED') ORDER BY id DESC LIMIT 50", [], (bErr, rows) => {
+            if (bErr) return res.status(500).json({ error: 'Database error' });
+            res.json({ bookings: rows || [] });
+        });
+    });
+});
+
 app.patch('/api/admin/instructors/:id/multi-sim', verifyToken, verifySuperAdmin, (req, res) => {
     const val = req.body.allow_multi_sim ? 1 : 0;
     db.run("UPDATE instructors SET allow_multi_sim = ? WHERE id = ?", [val, req.params.id], (err) => {
@@ -9925,6 +9944,7 @@ app.listen(PORT, () => {
     // One-time self-healing fix for Order #PAID_SP_160 (Mohan Achar) has concluded.
     db.run("UPDATE bookings SET refund_id = '4000005093021, 3000005094180' WHERE order_id LIKE 'PAID_SP_169%' AND refund_id = '3000005094180'", [], () => { });
     db.run("ALTER TABLE instructors ADD COLUMN allow_multi_sim INTEGER DEFAULT 0", () => { });
+    db.run("ALTER TABLE instructors ADD COLUMN can_view_pilot_bookings INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN pilot_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN instructor_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE payment_links ADD COLUMN refund_id TEXT", () => { });

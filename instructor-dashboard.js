@@ -982,3 +982,46 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (logoutBtn) logoutBtn.addEventListener('click', handleLogout);
     if (mobileLogoutBtn) mobileLogoutBtn.addEventListener('click', handleLogout);
 });
+
+async function loadInstructorPilotBookings() {
+    const navBtn = document.getElementById('nav-inst-pilot-bookings');
+    const token = localStorage.getItem('instructor_token');
+    if (!navBtn || !token) return;
+    try {
+        const res = await fetch('/api/instructor/pilot-bookings', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        navBtn.style.display = 'flex';
+        let tab = document.getElementById('tab-inst-pilot-bookings');
+        if (!tab) {
+            tab = document.createElement('div');
+            tab.id = 'tab-inst-pilot-bookings';
+            tab.className = 'tab-content';
+            document.querySelector('.main')?.appendChild(tab);
+        }
+        const rows = data.bookings || [];
+        tab.innerHTML = `<div class="card" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:1.5rem;">
+            <h2 style="margin:0 0 0.35rem 0;font-size:1.25rem;">✈️ Pilot Bookings</h2>
+            <p style="color:#64748b;font-size:0.85rem;margin:0 0 1.25rem 0;">Upcoming pilot simulator sessions (customer phone &amp; email hidden for privacy).</p>
+            ${rows.length ? rows.map(b => `
+                <div style="padding:0.9rem 1rem;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:0.65rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+                    <div>
+                        <strong style="color:#0f172a;">${b.name || 'Pilot'}</strong> <span style="color:#64748b;font-size:0.8rem;">#${b.order_id}</span>
+                        <div style="font-size:0.82rem;color:#475569;margin-top:2px;">🎮 ${b.item_name} • 📅 ${b.booking_date} • ⏰ ${b.booking_time}</div>
+                    </div>
+                    <span style="padding:3px 10px;border-radius:9999px;font-size:0.75rem;font-weight:700;background:#dcfce7;color:#166534;">${b.status}</span>
+                </div>
+            `).join('') : '<div style="color:#64748b;padding:1.5rem;text-align:center;">No upcoming pilot bookings.</div>'}
+        </div>`;
+        navBtn.addEventListener('click', () => {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            navBtn.classList.add('active');
+            tab.classList.add('active');
+        });
+    } catch (e) {}
+}
+
+document.addEventListener('DOMContentLoaded', loadInstructorPilotBookings);
