@@ -983,6 +983,141 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (mobileLogoutBtn) mobileLogoutBtn.addEventListener('click', handleLogout);
 });
 
+let _pilotBookingsCache = [];
+let _pilotBookingFilter = 'all'; // 'all' | 'today' | 'tomorrow' | 'date:<label>'
+
+function _formatMonthDay(d) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[d.getMonth()]} ${d.getDate()}`;
+}
+
+function _matchesMonthDay(bookingDateStr, targetDate) {
+    if (!bookingDateStr) return false;
+    const prefix = _formatMonthDay(targetDate);
+    return bookingDateStr.toLowerCase().includes(prefix.toLowerCase());
+}
+
+function renderPilotBookingsTab() {
+    const tab = document.getElementById('tab-inst-pilot-bookings');
+    if (!tab) return;
+
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const todayBookings = _pilotBookingsCache.filter(b => _matchesMonthDay(b.booking_date, today));
+    const tomorrowBookings = _pilotBookingsCache.filter(b => _matchesMonthDay(b.booking_date, tomorrow));
+
+    let filtered = _pilotBookingsCache;
+    if (_pilotBookingFilter === 'today') {
+        filtered = todayBookings;
+    } else if (_pilotBookingFilter === 'tomorrow') {
+        filtered = tomorrowBookings;
+    } else if (_pilotBookingFilter.startsWith('date:')) {
+        const target = _pilotBookingFilter.slice(5);
+        filtered = _pilotBookingsCache.filter(b => (b.booking_date || 'Unscheduled') === target);
+    }
+
+    const groups = new Map();
+    filtered.forEach(b => {
+        const key = b.booking_date || 'Unscheduled';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(b);
+    });
+
+    const uniqueDates = Array.from(new Set(_pilotBookingsCache.map(b => b.booking_date || 'Unscheduled')));
+    const notifPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
+
+    const alertBanner = (todayBookings.length > 0 || tomorrowBookings.length > 0) ? `
+        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:0.85rem 1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+            <div style="color:#991b1b;font-size:0.88rem;font-weight:600;">
+                🔔 Upcoming Alert: ${todayBookings.length ? `<strong>${todayBookings.length}</strong> today` : ''}${todayBookings.length && tomorrowBookings.length ? ' • ' : ''}${tomorrowBookings.length ? `<strong>${tomorrowBookings.length}</strong> tomorrow (${_formatMonthDay(tomorrow)})` : ''}
+            </div>
+            ${tomorrowBookings.length ? `<button type="button" onclick="setPilotBookingFilter('tomorrow')" style="background:#e11d24;color:#fff;border:none;border-radius:6px;padding:0.35rem 0.75rem;font-size:0.8rem;font-weight:600;cursor:pointer;">View Tomorrow</button>` : ''}
+        </div>
+    ` : '';
+
+    const btnStyle = (active) => active
+        ? 'background:#e11d24;color:#fff;border:1px solid #e11d24;border-radius:8px;padding:0.4rem 0.85rem;font-size:0.82rem;font-weight:600;cursor:pointer;'
+        : 'background:#f8fafc;color:#334155;border:1px solid #cbd5e1;border-radius:8px;padding:0.4rem 0.85rem;font-size:0.82rem;font-weight:600;cursor:pointer;';
+
+    tab.innerHTML = `<div class="card" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:1.5rem;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+            <div>
+                <h2 style="margin:0 0 0.35rem 0;font-size:1.25rem;color:#0f172a;">✈️ Pilot Bookings</h2>
+                <p style="color:#64748b;font-size:0.85rem;margin:0;">Date-wise pilot simulator sessions (customer phone &amp; email hidden for privacy).</p>
+            </div>
+            <button type="button" id="pilotNotifBtn" onclick="enablePilotNotifications()" style="background:${notifPerm === 'granted' ? '#ecfdf5' : '#f8fafc'};color:${notifPerm === 'granted' ? '#047857' : '#0f172a'};border:1px solid ${notifPerm === 'granted' ? '#a7f3d0' : '#cbd5e1'};border-radius:8px;padding:0.45rem 0.9rem;font-size:0.82rem;font-weight:600;cursor:pointer;">
+                ${notifPerm === 'granted' ? '🔔 Alerts Enabled' : '🔔 Notify Upcoming'}
+            </button>
+        </div>
+
+        ${alertBanner}
+
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:1.25rem;">
+            <button type="button" onclick="setPilotBookingFilter('all')" style="${btnStyle(_pilotBookingFilter === 'all')}">All (${_pilotBookingsCache.length})</button>
+            <button type="button" onclick="setPilotBookingFilter('today')" style="${btnStyle(_pilotBookingFilter === 'today')}">Today (${todayBookings.length})</button>
+            <button type="button" onclick="setPilotBookingFilter('tomorrow')" style="${btnStyle(_pilotBookingFilter === 'tomorrow')}">Tomorrow (${tomorrowBookings.length})</button>
+            <select onchange="if(this.value) setPilotBookingFilter('date:' + this.value); else setPilotBookingFilter('all');" style="background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:0.4rem 0.7rem;font-size:0.82rem;font-weight:600;">
+                <option value="">Filter by Date...</option>
+                ${uniqueDates.map(d => `<option value="${d}" ${_pilotBookingFilter === 'date:' + d ? 'selected' : ''}>${d}</option>`).join('')}
+            </select>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:1.1rem;">
+            ${groups.size ? Array.from(groups.entries()).map(([dateLabel, items]) => {
+                const isToday = _matchesMonthDay(dateLabel, today);
+                const isTomorrow = _matchesMonthDay(dateLabel, tomorrow);
+                const badge = isToday ? '<span style="background:#fee2e2;color:#b91c1c;padding:0.15rem 0.5rem;border-radius:999px;font-size:0.72rem;font-weight:700;margin-left:0.4rem;">TODAY</span>'
+                    : (isTomorrow ? '<span style="background:#fef3c7;color:#b45309;padding:0.15rem 0.5rem;border-radius:999px;font-size:0.72rem;font-weight:700;margin-left:0.4rem;">TOMORROW</span>' : '');
+                return `<div>
+                    <div style="font-size:0.85rem;font-weight:700;color:#334155;margin-bottom:0.5rem;padding-bottom:0.3rem;border-bottom:1px solid #e2e8f0;">
+                        📅 ${dateLabel}${badge} <span style="color:#64748b;font-weight:500;">(${items.length})</span>
+                    </div>
+                    <div style="display:grid;gap:0.65rem;">
+                        ${items.map(b => `
+                            <div style="padding:0.9rem 1rem;border:1px solid #e2e8f0;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;background:#fff;">
+                                <div>
+                                    <strong style="color:#0f172a;">${b.name || 'Pilot'}</strong> <span style="color:#64748b;font-size:0.8rem;">#${b.order_id}</span>
+                                    <div style="font-size:0.82rem;color:#475569;margin-top:2px;">🎮 ${b.item_name} • ⏰ ${b.booking_time}</div>
+                                </div>
+                                <span style="padding:3px 10px;border-radius:9999px;font-size:0.75rem;font-weight:700;background:#dcfce7;color:#166534;">${b.status}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+            }).join('') : '<div style="color:#64748b;padding:1.5rem;text-align:center;">No pilot bookings for this filter.</div>'}
+        </div>
+    </div>`;
+}
+
+window.setPilotBookingFilter = function (filter) {
+    _pilotBookingFilter = filter;
+    renderPilotBookingsTab();
+};
+
+window.enablePilotNotifications = async function () {
+    if (!('Notification' in window)) {
+        alert('Browser notifications are not supported in this browser.');
+        return;
+    }
+    const perm = await Notification.requestPermission();
+    renderPilotBookingsTab();
+    if (perm === 'granted') {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const upcoming = _pilotBookingsCache.filter(b => _matchesMonthDay(b.booking_date, today) || _matchesMonthDay(b.booking_date, tomorrow));
+        new Notification('Havoc Sim Podium — Pilot Alerts Active', {
+            body: upcoming.length
+                ? `You have ${upcoming.length} upcoming pilot booking(s) for today/tomorrow.`
+                : 'You will be notified when upcoming pilot bookings are scheduled.'
+        });
+    }
+};
+
 async function loadInstructorPilotBookings() {
     const navBtn = document.getElementById('nav-inst-pilot-bookings');
     const token = localStorage.getItem('instructor_token');
@@ -1001,20 +1136,8 @@ async function loadInstructorPilotBookings() {
             tab.className = 'tab-content';
             document.querySelector('.main')?.appendChild(tab);
         }
-        const rows = data.bookings || [];
-        tab.innerHTML = `<div class="card" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:1.5rem;">
-            <h2 style="margin:0 0 0.35rem 0;font-size:1.25rem;">✈️ Pilot Bookings</h2>
-            <p style="color:#64748b;font-size:0.85rem;margin:0 0 1.25rem 0;">Upcoming pilot simulator sessions (customer phone &amp; email hidden for privacy).</p>
-            ${rows.length ? rows.map(b => `
-                <div style="padding:0.9rem 1rem;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:0.65rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
-                    <div>
-                        <strong style="color:#0f172a;">${b.name || 'Pilot'}</strong> <span style="color:#64748b;font-size:0.8rem;">#${b.order_id}</span>
-                        <div style="font-size:0.82rem;color:#475569;margin-top:2px;">🎮 ${b.item_name} • 📅 ${b.booking_date} • ⏰ ${b.booking_time}</div>
-                    </div>
-                    <span style="padding:3px 10px;border-radius:9999px;font-size:0.75rem;font-weight:700;background:#dcfce7;color:#166534;">${b.status}</span>
-                </div>
-            `).join('') : '<div style="color:#64748b;padding:1.5rem;text-align:center;">No upcoming pilot bookings.</div>'}
-        </div>`;
+        _pilotBookingsCache = data.bookings || [];
+        renderPilotBookingsTab();
         navBtn.addEventListener('click', () => {
             document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
