@@ -1015,7 +1015,7 @@
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                background: #111115;
+                background: #ffffff;
                 border-bottom: 1px solid var(--border);
                 padding: 0.65rem 0.9rem;
                 position: sticky;
@@ -1284,14 +1284,14 @@
                 bottom: 0;
                 left: 0;
                 right: 0;
-                background: #111115;
+                background: #ffffff;
                 border-top: 1px solid var(--border);
                 z-index: 1000;
                 backdrop-filter: blur(12px);
                 justify-content: space-around;
                 align-items: center;
                 padding: 0.4rem 0.5rem;
-                box-shadow: 0 -4px 20px rgba(0,0,0,0.5);
+                box-shadow: 0 -4px 16px rgba(15,23,42,0.08);
             }
             .mobile-nav-item {
                 display: flex;
@@ -1537,6 +1537,10 @@
         <button type="button" class="mobile-nav-item" data-target="tab-availability" id="m-nav-availability">
             <span class="m-icon">⚡</span>
             <span>Status</span>
+        </button>
+        <button type="button" class="mobile-nav-item" data-target="tab-inst-pilot-bookings" id="m-nav-inst-pilot-bookings" style="display: none;">
+            <span class="m-icon">✈️</span>
+            <span>Pilot</span>
         </button>
         <button type="button" class="mobile-nav-item" onclick="openChangePwModal()">
             <span class="m-icon">🔑</span>

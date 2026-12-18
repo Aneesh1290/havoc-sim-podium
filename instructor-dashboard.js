@@ -1102,6 +1102,8 @@ async function loadInstructorPilotBookings() {
         if (!res.ok) return;
         const data = await res.json();
         navBtn.style.display = 'flex';
+        const mNavBtn = document.getElementById('m-nav-inst-pilot-bookings');
+        if (mNavBtn) mNavBtn.style.display = 'flex';
         let tab = document.getElementById('tab-inst-pilot-bookings');
         if (!tab) {
             tab = document.createElement('div');
@@ -1111,12 +1113,15 @@ async function loadInstructorPilotBookings() {
         }
         _pilotBookingsCache = data.bookings || [];
         renderPilotBookingsTab();
-        navBtn.addEventListener('click', () => {
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        const activatePilotTab = () => {
+            document.querySelectorAll('.nav-btn, .mobile-nav-item').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
             navBtn.classList.add('active');
+            if (mNavBtn) mNavBtn.classList.add('active');
             tab.classList.add('active');
-        });
+        };
+        navBtn.addEventListener('click', activatePilotTab);
+        if (mNavBtn) mNavBtn.addEventListener('click', activatePilotTab);
     } catch (e) {}
 }
 
