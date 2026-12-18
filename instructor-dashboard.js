@@ -1028,6 +1028,8 @@ function renderPilotBookingsTab() {
 
     const uniqueDates = Array.from(new Set(_pilotBookingsCache.map(b => b.booking_date || 'Unscheduled')));
     const notifPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    const notifsDisabled = localStorage.getItem('pilot_notifs_disabled') === '1';
+    const alertsActive = notifPerm === 'granted' && !notifsDisabled;
 
     const alertBanner = (todayBookings.length > 0 || tomorrowBookings.length > 0) ? `
         <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:0.85rem 1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
@@ -1048,8 +1050,8 @@ function renderPilotBookingsTab() {
                 <h2 style="margin:0 0 0.35rem 0;font-size:1.25rem;color:#0f172a;">✈️ Pilot Bookings</h2>
                 <p style="color:#64748b;font-size:0.85rem;margin:0;">Date-wise pilot simulator sessions (customer phone &amp; email hidden for privacy).</p>
             </div>
-            <button type="button" id="pilotNotifBtn" onclick="enablePilotNotifications()" style="background:${notifPerm === 'granted' ? '#ecfdf5' : '#f8fafc'};color:${notifPerm === 'granted' ? '#047857' : '#0f172a'};border:1px solid ${notifPerm === 'granted' ? '#a7f3d0' : '#cbd5e1'};border-radius:8px;padding:0.45rem 0.9rem;font-size:0.82rem;font-weight:600;cursor:pointer;">
-                ${notifPerm === 'granted' ? '🔔 Alerts Enabled' : '🔔 Notify Upcoming'}
+            <button type="button" id="pilotNotifBtn" onclick="togglePilotNotifications()" style="background:${alertsActive ? '#ecfdf5' : '#f8fafc'};color:${alertsActive ? '#047857' : '#0f172a'};border:1px solid ${alertsActive ? '#a7f3d0' : '#cbd5e1'};border-radius:8px;padding:0.45rem 0.9rem;font-size:0.82rem;font-weight:600;cursor:pointer;">
+                ${alertsActive ? '🔔 Alerts On (Click to Disable)' : '🔕 Alerts Off (Click to Enable)'}
             </button>
         </div>
 
@@ -1097,12 +1099,19 @@ window.setPilotBookingFilter = function (filter) {
     renderPilotBookingsTab();
 };
 
-window.enablePilotNotifications = async function () {
+window.togglePilotNotifications = async function () {
     if (!('Notification' in window)) {
         alert('Browser notifications are not supported in this browser.');
         return;
     }
-    const perm = await Notification.requestPermission();
+    const notifsDisabled = localStorage.getItem('pilot_notifs_disabled') === '1';
+    if (Notification.permission === 'granted' && !notifsDisabled) {
+        localStorage.setItem('pilot_notifs_disabled', '1');
+        renderPilotBookingsTab();
+        return;
+    }
+    localStorage.removeItem('pilot_notifs_disabled');
+    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
     renderPilotBookingsTab();
     if (perm === 'granted') {
         const now = new Date();
