@@ -399,6 +399,7 @@
             display: inline-block;
             width: 58px;
             height: 32px;
+            flex-shrink: 0;
         }
         .switch input { opacity: 0; width: 0; height: 0; }
         .slider {
@@ -1354,8 +1355,8 @@
             <button type="button" class="mobile-avatar-btn" onclick="openChangePwModal()" title="Change Password">
                 <img id="mobileAvatar" class="mobile-avatar-img" src="havoc_logo.png" alt="Avatar">
             </button>
-            <button type="button" class="mobile-logout-btn" id="mobileLogoutBtn">
-                <span>🚪</span>
+            <button type="button" class="mobile-logout-btn" id="mobileLogoutBtn" title="Logout" style="width:auto;padding:0.35rem 0.7rem;font-size:0.75rem;font-weight:700;">
+                <span>Logout</span>
             </button>
         </div>
     </header>
