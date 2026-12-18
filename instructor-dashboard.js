@@ -1027,9 +1027,6 @@ function renderPilotBookingsTab() {
     });
 
     const uniqueDates = Array.from(new Set(_pilotBookingsCache.map(b => b.booking_date || 'Unscheduled')));
-    const notifPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
-    const notifsDisabled = localStorage.getItem('pilot_notifs_disabled') === '1';
-    const alertsActive = notifPerm === 'granted' && !notifsDisabled;
 
     const alertBanner = (todayBookings.length > 0 || tomorrowBookings.length > 0) ? `
         <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:0.85rem 1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
@@ -1045,14 +1042,9 @@ function renderPilotBookingsTab() {
         : 'background:#f8fafc;color:#334155;border:1px solid #cbd5e1;border-radius:8px;padding:0.4rem 0.85rem;font-size:0.82rem;font-weight:600;cursor:pointer;';
 
     tab.innerHTML = `<div class="card" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:1.5rem;">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
-            <div>
-                <h2 style="margin:0 0 0.35rem 0;font-size:1.25rem;color:#0f172a;">✈️ Pilot Bookings</h2>
-                <p style="color:#64748b;font-size:0.85rem;margin:0;">Date-wise pilot simulator sessions (customer phone &amp; email hidden for privacy).</p>
-            </div>
-            <button type="button" id="pilotNotifBtn" onclick="togglePilotNotifications()" style="background:${alertsActive ? '#ecfdf5' : '#f8fafc'};color:${alertsActive ? '#047857' : '#0f172a'};border:1px solid ${alertsActive ? '#a7f3d0' : '#cbd5e1'};border-radius:8px;padding:0.45rem 0.9rem;font-size:0.82rem;font-weight:600;cursor:pointer;">
-                ${alertsActive ? '🔔 Alerts On (Click to Disable)' : '🔕 Alerts Off (Click to Enable)'}
-            </button>
+        <div style="margin-bottom:1rem;">
+            <h2 style="margin:0 0 0.35rem 0;font-size:1.25rem;color:#0f172a;">✈️ Pilot Bookings</h2>
+            <p style="color:#64748b;font-size:0.85rem;margin:0;">Date-wise pilot simulator sessions (customer phone &amp; email hidden for privacy).</p>
         </div>
 
         ${alertBanner}
@@ -1097,34 +1089,6 @@ function renderPilotBookingsTab() {
 window.setPilotBookingFilter = function (filter) {
     _pilotBookingFilter = filter;
     renderPilotBookingsTab();
-};
-
-window.togglePilotNotifications = async function () {
-    if (!('Notification' in window)) {
-        alert('Browser notifications are not supported in this browser.');
-        return;
-    }
-    const notifsDisabled = localStorage.getItem('pilot_notifs_disabled') === '1';
-    if (Notification.permission === 'granted' && !notifsDisabled) {
-        localStorage.setItem('pilot_notifs_disabled', '1');
-        renderPilotBookingsTab();
-        return;
-    }
-    localStorage.removeItem('pilot_notifs_disabled');
-    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-    renderPilotBookingsTab();
-    if (perm === 'granted') {
-        const now = new Date();
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const tomorrow = new Date(today);
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        const upcoming = _pilotBookingsCache.filter(b => _matchesMonthDay(b.booking_date, today) || _matchesMonthDay(b.booking_date, tomorrow));
-        new Notification('Havoc Sim Podium — Pilot Alerts Active', {
-            body: upcoming.length
-                ? `You have ${upcoming.length} upcoming pilot booking(s) for today/tomorrow.`
-                : 'You will be notified when upcoming pilot bookings are scheduled.'
-        });
-    }
 };
 
 async function loadInstructorPilotBookings() {
