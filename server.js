@@ -1853,7 +1853,7 @@ app.post('/api/instructor/change-password', verifyInstructorToken, async (req, r
 });
 
 app.get('/api/instructor/me', verifyInstructorToken, (req, res) => {
-    db.get("SELECT id, name, username, email, phone, role, age, fee, simulator_type, status, photo_url, biography, schedule_json FROM instructors WHERE id = ?", [req.user.id], (err, row) => {
+    db.get("SELECT id, name, username, email, phone, role, age, fee, simulator_type, status, photo_url, biography, schedule_json, can_view_pilot_bookings FROM instructors WHERE id = ?", [req.user.id], (err, row) => {
         if (err || !row) return res.status(404).json({ error: 'Not found' });
         res.json(row);
     });
@@ -2725,7 +2725,7 @@ app.patch('/api/admin/instructors/:id/pilot-bookings', verifyToken, verifySuperA
     });
 });
 
-app.get('/api/instructor/pilot-bookings', verifyToken, (req, res) => {
+app.get('/api/instructor/pilot-bookings', verifyInstructorToken, (req, res) => {
     db.get("SELECT id, can_view_pilot_bookings FROM instructors WHERE id = ?", [req.user.id], (err, inst) => {
         if (err || !inst) return res.status(403).json({ error: 'Instructor not found' });
         if (!inst.can_view_pilot_bookings) return res.status(403).json({ error: 'Pilot bookings access not enabled' });
