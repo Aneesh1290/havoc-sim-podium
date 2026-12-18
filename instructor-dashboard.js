@@ -997,6 +997,18 @@ function _matchesMonthDay(bookingDateStr, targetDate) {
     return bookingDateStr.toLowerCase().includes(prefix.toLowerCase());
 }
 
+function _parseStartTimeMinutes(timeStr) {
+    if (!timeStr) return 0;
+    const m = String(timeStr).match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+    if (!m) return 0;
+    let h = parseInt(m[1], 10);
+    const min = parseInt(m[2] || '0', 10);
+    const mer = m[3].toUpperCase();
+    if (mer === 'PM' && h !== 12) h += 12;
+    if (mer === 'AM' && h === 12) h = 0;
+    return h * 60 + min;
+}
+
 function renderPilotBookingsTab() {
     const tab = document.getElementById('tab-inst-pilot-bookings');
     if (!tab) return;
@@ -1024,6 +1036,9 @@ function renderPilotBookingsTab() {
         const key = b.booking_date || 'Unscheduled';
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(b);
+    });
+    groups.forEach(items => {
+        items.sort((a, b) => _parseStartTimeMinutes(a.booking_time) - _parseStartTimeMinutes(b.booking_time));
     });
 
     const uniqueDates = Array.from(new Set(_pilotBookingsCache.map(b => b.booking_date || 'Unscheduled')));
