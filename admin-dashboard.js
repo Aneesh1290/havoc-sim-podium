@@ -10479,10 +10479,7 @@ window.saveForgotPwSettings = async function() {
     }
 };
 
-document.addEventListener('DOMContentLoaded', loadForgotPwSettings);
-
 let _instructorPhonesList = [];
-
 window.renderInstructorPhonesChips = function() {
     const container = document.getElementById('instructorPhonesChips');
     if (!container) return;
