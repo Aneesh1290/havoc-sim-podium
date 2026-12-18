@@ -1088,8 +1088,8 @@ function renderPilotBookingsTab() {
                         ${items.map(b => `
                             <div style="padding:0.9rem 1rem;border:1px solid #e2e8f0;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;background:#fff;">
                                 <div>
-                                    <strong style="color:#0f172a;">${b.name || 'Pilot'}</strong> <span style="color:#64748b;font-size:0.8rem;">#${b.order_id}</span>
-                                    <div style="font-size:0.82rem;color:#475569;margin-top:2px;">🎮 ${b.item_name} • ⏰ ${b.booking_time}</div>
+                                    <strong style="color:#0f172a;font-size:0.95rem;">⏰ ${b.booking_time || 'Slot'}</strong> <span style="color:#64748b;font-size:0.8rem;">#${b.order_id}</span>
+                                    <div style="font-size:0.82rem;color:#475569;margin-top:2px;">🎮 ${b.item_name}</div>
                                 </div>
                                 <span style="padding:3px 10px;border-radius:9999px;font-size:0.75rem;font-weight:700;background:#dcfce7;color:#166534;">${b.status}</span>
                             </div>
