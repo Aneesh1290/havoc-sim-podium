@@ -2460,7 +2460,7 @@ async function runPilotReminderPoller() {
             const apiKey = process.env.INTERAKT_API_KEY;
             if (!apiKey || !Array.isArray(phones) || !phones.length) return resolve({ sent: 0 });
 
-            db.all("SELECT * FROM bookings WHERE order_id LIKE 'PAID_PILOT_%' AND status IN ('PAID', 'ATTENDED') AND (pilot_reminded IS NULL OR pilot_reminded = 0)", [], async (bErr, rows) => {
+            db.all("SELECT * FROM bookings WHERE order_id LIKE 'PAID_PILOT_%' AND status = 'PAID' AND (pilot_reminded IS NULL OR pilot_reminded = 0)", [], async (bErr, rows) => {
                 if (bErr || !rows || !rows.length) return resolve({ sent: 0 });
                 const nowMs = Date.now();
                 const nowIst = new Date(nowMs + 5.5 * 60 * 60 * 1000);
