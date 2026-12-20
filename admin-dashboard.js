@@ -9673,6 +9673,7 @@ async function loadPilotBookingsList() {
         const data = await res.json();
         _allPilotBookings = data.pilot_bookings || [];
         renderPilotBookingsTable(_allPilotBookings);
+        if (_adminPilotViewMode === 'slots') renderAdminPilotSlotView();
 
     } catch (err) {
         console.error('Error fetching pilot bookings:', err);
@@ -10640,3 +10641,150 @@ window.toggleInstructorPilotBookings = async function(id, enabled) {
         alert('Network error updating Pilot Bookings access');
     }
 };
+
+let _adminPilotViewMode = 'table';
+let _adminPilotSlotFilter = 'all';
+
+function _adminFormatMonthDay(d) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[d.getMonth()]} ${d.getDate()}`;
+}
+
+function _adminMatchesMonthDay(bookingDateStr, targetDate) {
+    if (!bookingDateStr) return false;
+    return bookingDateStr.toLowerCase().includes(_adminFormatMonthDay(targetDate).toLowerCase());
+}
+
+function _adminParseStartMinutes(timeStr) {
+    if (!timeStr) return 0;
+    const m = String(timeStr).match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+    if (!m) return 0;
+    let h = parseInt(m[1], 10);
+    const min = parseInt(m[2] || '0', 10);
+    const mer = m[3].toUpperCase();
+    if (mer === 'PM' && h !== 12) h += 12;
+    if (mer === 'AM' && h === 12) h = 0;
+    return h * 60 + min;
+}
+
+window.switchAdminPilotView = function(mode) {
+    _adminPilotViewMode = mode;
+    const tableWrap = document.getElementById('pilotTableViewContainer');
+    const slotWrap = document.getElementById('pilotSlotViewContainer');
+    const tableBtn = document.getElementById('pilotViewTableBtn');
+    const slotsBtn = document.getElementById('pilotViewSlotsBtn');
+    if (!tableWrap || !slotWrap) return;
+    if (mode === 'slots') {
+        tableWrap.style.display = 'none';
+        slotWrap.style.display = 'block';
+        if (slotsBtn) { slotsBtn.style.background = '#e11d24'; slotsBtn.style.color = '#fff'; slotsBtn.style.borderColor = '#e11d24'; }
+        if (tableBtn) { tableBtn.style.background = 'var(--input-bg)'; tableBtn.style.color = 'var(--text)'; tableBtn.style.borderColor = 'var(--border)'; }
+        renderAdminPilotSlotView();
+    } else {
+        slotWrap.style.display = 'none';
+        tableWrap.style.display = 'block';
+        if (tableBtn) { tableBtn.style.background = '#e11d24'; tableBtn.style.color = '#fff'; tableBtn.style.borderColor = '#e11d24'; }
+        if (slotsBtn) { slotsBtn.style.background = 'var(--input-bg)'; slotsBtn.style.color = 'var(--text)'; slotsBtn.style.borderColor = 'var(--border)'; }
+    }
+};
+
+window.setAdminPilotSlotFilter = function(filter) {
+    _adminPilotSlotFilter = filter;
+    renderAdminPilotSlotView();
+};
+
+function renderAdminPilotSlotView() {
+    const container = document.getElementById('pilotSlotViewContainer');
+    if (!container) return;
+
+    const flatSlots = [];
+    (_allPilotBookings || []).forEach(b => {
+        if (Array.isArray(b.slots) && b.slots.length) {
+            b.slots.forEach(s => {
+                flatSlots.push({
+                    order_id: s.order_id || b.order_id || '',
+                    name: b.name || 'Pilot',
+                    item_name: s.item_name || b.item_name || 'Simulator',
+                    booking_date: s.booking_date || b.booking_date || 'Unscheduled',
+                    booking_time: s.booking_time || b.booking_time || '',
+                    status: s.status || b.status || 'PAID'
+                });
+            });
+        } else {
+            flatSlots.push({
+                order_id: b.order_id || '',
+                name: b.name || 'Pilot',
+                item_name: b.item_name || 'Simulator',
+                booking_date: b.booking_date || 'Unscheduled',
+                booking_time: b.booking_time || '',
+                status: b.status || 'PAID'
+            });
+        }
+    });
+
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const todaySlots = flatSlots.filter(s => _adminMatchesMonthDay(s.booking_date, today));
+    const tomorrowSlots = flatSlots.filter(s => _adminMatchesMonthDay(s.booking_date, tomorrow));
+
+    let filtered = flatSlots;
+    if (_adminPilotSlotFilter === 'today') filtered = todaySlots;
+    else if (_adminPilotSlotFilter === 'tomorrow') filtered = tomorrowSlots;
+    else if (_adminPilotSlotFilter.startsWith('date:')) {
+        const target = _adminPilotSlotFilter.slice(5);
+        filtered = flatSlots.filter(s => s.booking_date === target);
+    }
+
+    const groups = new Map();
+    filtered.forEach(s => {
+        if (!groups.has(s.booking_date)) groups.set(s.booking_date, []);
+        groups.get(s.booking_date).push(s);
+    });
+    groups.forEach(items => {
+        items.sort((a, b) => _adminParseStartMinutes(a.booking_time) - _adminParseStartMinutes(b.booking_time));
+    });
+
+    const uniqueDates = Array.from(new Set(flatSlots.map(s => s.booking_date)));
+    const btnStyle = (active) => active
+        ? 'background:#e11d24;color:#fff;border:1px solid #e11d24;border-radius:8px;padding:0.4rem 0.85rem;font-size:0.82rem;font-weight:600;cursor:pointer;'
+        : 'background:var(--input-bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:0.4rem 0.85rem;font-size:0.82rem;font-weight:600;cursor:pointer;';
+
+    container.innerHTML = `
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:1.1rem;">
+            <button type="button" onclick="setAdminPilotSlotFilter('all')" style="${btnStyle(_adminPilotSlotFilter === 'all')}">All (${flatSlots.length})</button>
+            <button type="button" onclick="setAdminPilotSlotFilter('today')" style="${btnStyle(_adminPilotSlotFilter === 'today')}">Today (${todaySlots.length})</button>
+            <button type="button" onclick="setAdminPilotSlotFilter('tomorrow')" style="${btnStyle(_adminPilotSlotFilter === 'tomorrow')}">Tomorrow (${tomorrowSlots.length})</button>
+            <select onchange="if(this.value) setAdminPilotSlotFilter('date:' + this.value); else setAdminPilotSlotFilter('all');" style="background:var(--input-bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:0.4rem 0.7rem;font-size:0.82rem;font-weight:600;">
+                <option value="">Filter by Date...</option>
+                ${uniqueDates.map(d => `<option value="${d}" ${_adminPilotSlotFilter === 'date:' + d ? 'selected' : ''}>${d}</option>`).join('')}
+            </select>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:1.1rem;">
+            ${groups.size ? Array.from(groups.entries()).map(([dateLabel, items]) => {
+                const isToday = _adminMatchesMonthDay(dateLabel, today);
+                const isTomorrow = _adminMatchesMonthDay(dateLabel, tomorrow);
+                const badge = isToday ? '<span style="background:#fee2e2;color:#b91c1c;padding:0.15rem 0.5rem;border-radius:999px;font-size:0.72rem;font-weight:700;margin-left:0.4rem;">TODAY</span>'
+                    : (isTomorrow ? '<span style="background:#fef3c7;color:#b45309;padding:0.15rem 0.5rem;border-radius:999px;font-size:0.72rem;font-weight:700;margin-left:0.4rem;">TOMORROW</span>' : '');
+                return `<div>
+                    <div style="font-size:0.85rem;font-weight:700;color:var(--text);margin-bottom:0.5rem;padding-bottom:0.3rem;border-bottom:1px solid var(--border);">
+                        📅 ${dateLabel}${badge} <span style="color:var(--muted);font-weight:500;">(${items.length})</span>
+                    </div>
+                    <div style="display:grid;gap:0.65rem;">
+                        ${items.map(s => `
+                            <div style="padding:0.85rem 1rem;border:1px solid var(--border);border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;background:var(--card-bg);">
+                                <div>
+                                    <strong style="font-size:0.95rem;">⏰ ${s.booking_time || 'Slot'}</strong> • <strong>${s.name}</strong> <span style="color:var(--muted);font-size:0.8rem;">#${s.order_id}</span>
+                                    <div style="font-size:0.82rem;color:var(--muted);margin-top:2px;">🎮 ${s.item_name}</div>
+                                </div>
+                                <span style="padding:3px 10px;border-radius:9999px;font-size:0.75rem;font-weight:700;background:#dcfce7;color:#166534;">${s.status}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+            }).join('') : '<div style="color:var(--muted);padding:1.5rem;text-align:center;">No pilot bookings for this filter.</div>'}
+        </div>
+    `;
+}

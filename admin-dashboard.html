@@ -4429,14 +4429,18 @@
                         <p style="color: var(--muted); font-size: 0.8rem; margin: 3px 0 0;">Review applicant details,
                             slot reservations, and privately inspect admit cards.</p>
                     </div>
-                    <div style="display: flex; gap: 8px;">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                        <button type="button" id="pilotViewTableBtn" onclick="switchAdminPilotView('table')" class="btn" style="background: #e11d24; color: #fff; border: 1px solid #e11d24; padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer;">📋 Table View</button>
+                        <button type="button" id="pilotViewSlotsBtn" onclick="switchAdminPilotView('slots')" class="btn" style="background: var(--input-bg); color: var(--text); border: 1px solid var(--border); padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer;">📅 Date-Wise Slot View</button>
                         <input type="text" id="pilotBookingSearchInput" oninput="filterPilotBookingsTable()"
                             placeholder="Search pilot name, email, roll no..."
                             style="padding: 0.55rem 0.9rem; background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px; color: #fff; font-size: 0.85rem; font-family: 'Outfit'; outline: none; width: 260px;">
                     </div>
                 </div>
 
-                <div class="table-container">
+                <div id="pilotSlotViewContainer" style="display: none;"></div>
+
+                <div class="table-container" id="pilotTableViewContainer">
                     <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
                         <thead>
                             <tr
