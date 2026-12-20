@@ -2725,6 +2725,17 @@ app.patch('/api/admin/instructors/:id/pilot-bookings', verifyToken, verifySuperA
     });
 });
 
+app.get('/api/instructor/my-bookings', verifyInstructorToken, (req, res) => {
+    db.all(
+        "SELECT id, order_id, name, item_name, booking_date, booking_time, status, players, player_two_name FROM bookings WHERE instructor_id = ? AND status IN ('PAID', 'ATTENDED', 'CASH', 'SUCCESS') ORDER BY id DESC LIMIT 100",
+        [req.user.id],
+        (bErr, rows) => {
+            if (bErr) return res.status(500).json({ error: 'Database error' });
+            res.json({ bookings: rows || [] });
+        }
+    );
+});
+
 app.get('/api/instructor/pilot-bookings', verifyInstructorToken, (req, res) => {
     db.get("SELECT id, can_view_pilot_bookings FROM instructors WHERE id = ?", [req.user.id], (err, inst) => {
         if (err || !inst) return res.status(403).json({ error: 'Instructor not found' });

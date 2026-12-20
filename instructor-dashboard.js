@@ -1140,4 +1140,135 @@ async function loadInstructorPilotBookings() {
     } catch (e) {}
 }
 
-document.addEventListener('DOMContentLoaded', loadInstructorPilotBookings);
+let _myBookingsCache = [];
+let _myBookingFilter = 'all';
+
+function renderMyBookingsTab() {
+    const tab = document.getElementById('tab-inst-my-bookings');
+    if (!tab) return;
+
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const todayBookings = _myBookingsCache.filter(b => _matchesMonthDay(b.booking_date, today));
+    const tomorrowBookings = _myBookingsCache.filter(b => _matchesMonthDay(b.booking_date, tomorrow));
+
+    let filtered = _myBookingsCache;
+    if (_myBookingFilter === 'today') {
+        filtered = todayBookings;
+    } else if (_myBookingFilter === 'tomorrow') {
+        filtered = tomorrowBookings;
+    } else if (_myBookingFilter.startsWith('date:')) {
+        const target = _myBookingFilter.slice(5);
+        filtered = _myBookingsCache.filter(b => (b.booking_date || 'Unscheduled') === target);
+    }
+
+    const groups = new Map();
+    filtered.forEach(b => {
+        const key = b.booking_date || 'Unscheduled';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(b);
+    });
+    groups.forEach(items => {
+        items.sort((a, b) => _parseStartTimeMinutes(a.booking_time) - _parseStartTimeMinutes(b.booking_time));
+    });
+
+    const uniqueDates = Array.from(new Set(_myBookingsCache.map(b => b.booking_date || 'Unscheduled')));
+    const alertBanner = (todayBookings.length > 0 || tomorrowBookings.length > 0) ? `
+        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:0.85rem 1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+            <div style="color:#991b1b;font-size:0.88rem;font-weight:600;">
+                🔔 Upcoming Alert: ${todayBookings.length ? `<strong>${todayBookings.length}</strong> today` : ''}${todayBookings.length && tomorrowBookings.length ? ' • ' : ''}${tomorrowBookings.length ? `<strong>${tomorrowBookings.length}</strong> tomorrow (${_formatMonthDay(tomorrow)})` : ''}
+            </div>
+            ${tomorrowBookings.length ? `<button type="button" onclick="setMyBookingFilter('tomorrow')" style="background:#e11d24;color:#fff;border:none;border-radius:6px;padding:0.35rem 0.75rem;font-size:0.8rem;font-weight:600;cursor:pointer;">View Tomorrow</button>` : ''}
+        </div>
+    ` : '';
+
+    const btnStyle = (active) => active
+        ? 'background:#e11d24;color:#fff;border:1px solid #e11d24;border-radius:8px;padding:0.4rem 0.85rem;font-size:0.82rem;font-weight:600;cursor:pointer;'
+        : 'background:#f8fafc;color:#334155;border:1px solid #cbd5e1;border-radius:8px;padding:0.4rem 0.85rem;font-size:0.82rem;font-weight:600;cursor:pointer;';
+
+    tab.innerHTML = `<div class="card" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:1.5rem;">
+        <div style="margin-bottom:1rem;">
+            <h2 style="margin:0 0 0.35rem 0;font-size:1.25rem;color:#0f172a;">📋 My Bookings</h2>
+            <p style="color:#64748b;font-size:0.85rem;margin:0;">Sessions assigned to you (customer phone &amp; email hidden for privacy).</p>
+        </div>
+        ${alertBanner}
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:1.25rem;">
+            <button type="button" onclick="setMyBookingFilter('all')" style="${btnStyle(_myBookingFilter === 'all')}">All (${_myBookingsCache.length})</button>
+            <button type="button" onclick="setMyBookingFilter('today')" style="${btnStyle(_myBookingFilter === 'today')}">Today (${todayBookings.length})</button>
+            <button type="button" onclick="setMyBookingFilter('tomorrow')" style="${btnStyle(_myBookingFilter === 'tomorrow')}">Tomorrow (${tomorrowBookings.length})</button>
+            <select onchange="if(this.value) setMyBookingFilter('date:' + this.value); else setMyBookingFilter('all');" style="background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:0.4rem 0.7rem;font-size:0.82rem;font-weight:600;">
+                <option value="">Filter by Date...</option>
+                ${uniqueDates.map(d => `<option value="${d}" ${_myBookingFilter === 'date:' + d ? 'selected' : ''}>${d}</option>`).join('')}
+            </select>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:1.1rem;">
+            ${groups.size ? Array.from(groups.entries()).map(([dateLabel, items]) => {
+                const isToday = _matchesMonthDay(dateLabel, today);
+                const isTomorrow = _matchesMonthDay(dateLabel, tomorrow);
+                const badge = isToday ? '<span style="background:#fee2e2;color:#b91c1c;padding:0.15rem 0.5rem;border-radius:999px;font-size:0.72rem;font-weight:700;margin-left:0.4rem;">TODAY</span>'
+                    : (isTomorrow ? '<span style="background:#fef3c7;color:#b45309;padding:0.15rem 0.5rem;border-radius:999px;font-size:0.72rem;font-weight:700;margin-left:0.4rem;">TOMORROW</span>' : '');
+                return `<div>
+                    <div style="font-size:0.85rem;font-weight:700;color:#334155;margin-bottom:0.5rem;padding-bottom:0.3rem;border-bottom:1px solid #e2e8f0;">
+                        📅 ${dateLabel}${badge} <span style="color:#64748b;font-weight:500;">(${items.length})</span>
+                    </div>
+                    <div style="display:grid;gap:0.65rem;">
+                        ${items.map(b => `
+                            <div style="padding:0.9rem 1rem;border:1px solid #e2e8f0;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;background:#fff;">
+                                <div>
+                                    <strong style="color:#0f172a;font-size:0.95rem;">⏰ ${b.booking_time || 'Slot'}</strong> • <strong style="color:#0f172a;">${b.name || 'Customer'}</strong> <span style="color:#64748b;font-size:0.8rem;">#${b.order_id}</span>
+                                    <div style="font-size:0.82rem;color:#475569;margin-top:2px;">🎮 ${b.item_name}</div>
+                                </div>
+                                <span style="padding:3px 10px;border-radius:9999px;font-size:0.75rem;font-weight:700;background:#dcfce7;color:#166534;">${b.status}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+            }).join('') : '<div style="color:#64748b;padding:1.5rem;text-align:center;">No bookings assigned to you for this filter.</div>'}
+        </div>
+    </div>`;
+}
+
+window.setMyBookingFilter = function (filter) {
+    _myBookingFilter = filter;
+    renderMyBookingsTab();
+};
+
+async function loadInstructorMyBookings() {
+    const navBtn = document.getElementById('nav-inst-my-bookings');
+    const mNavBtn = document.getElementById('m-nav-inst-my-bookings');
+    const token = localStorage.getItem('instructor_token');
+    if (!navBtn || !token) return;
+    let tab = document.getElementById('tab-inst-my-bookings');
+    if (!tab) {
+        tab = document.createElement('div');
+        tab.id = 'tab-inst-my-bookings';
+        tab.className = 'tab-content';
+        document.querySelector('.main')?.appendChild(tab);
+    }
+    const activateMyBookingsTab = () => {
+        document.querySelectorAll('.nav-btn, .mobile-nav-item').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        navBtn.classList.add('active');
+        if (mNavBtn) mNavBtn.classList.add('active');
+        tab.classList.add('active');
+    };
+    navBtn.addEventListener('click', activateMyBookingsTab);
+    if (mNavBtn) mNavBtn.addEventListener('click', activateMyBookingsTab);
+    try {
+        const res = await fetch('/api/instructor/my-bookings', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        _myBookingsCache = data.bookings || [];
+        renderMyBookingsTab();
+    } catch (e) {}
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadInstructorMyBookings();
+    loadInstructorPilotBookings();
+});
