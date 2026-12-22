@@ -9666,7 +9666,7 @@ app.post('/api/pilot/checkout-confirm', async (req, res) => {
                                     template: {
                                         name: tpl,
                                         languageCode: 'en',
-                                        bodyValues: [first.customer_name || 'Pilot', `#${confirmedOrderId}`, detailsUrl, first.booking_date || '-']
+                                        bodyValues: [first.name || first.customer_name || 'Pilot', `#${confirmedOrderId}`, detailsUrl, first.booking_date || '-']
                                     }
                                 })
                             }).catch(() => {});
