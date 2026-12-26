@@ -5247,7 +5247,7 @@ app.post('/api/admin/verify/direct-checkin', verifyToken, (req, res) => {
 
     // Fetch all bookings for this customer
     db.all(`
-        SELECT id, order_id, name, phone, email, item_name, price, amount_due, booking_date, booking_time, status, instructor_id, players, player_two_name, wristband_number, created_at
+        SELECT id, order_id, name, phone, email, item_name, price, amount_due, booking_date, booking_time, status, instructor_id, players, player_two_name, wristband_number, tags, created_at
         FROM bookings
         WHERE phone = ? OR phone LIKE ? OR phone LIKE ? OR phone LIKE ? OR phone LIKE ?
         ORDER BY created_at DESC, booking_date DESC, booking_time DESC
@@ -5490,9 +5490,12 @@ app.post('/api/admin/bookings', verifyToken, (req, res) => {
     const finalPrice = price || 0;
     const finalStatus = status || 'CASH';
 
-    db.run(`INSERT INTO bookings (order_id, name, email, phone, item_name, price, booking_date, booking_time, status) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [orderId, finalName, finalEmail, finalPhone, item_name, finalPrice, booking_date, booking_time, finalStatus],
+    const cleanRemark = String(req.body.staff_remark || '').trim();
+    const remarkTagVal = cleanRemark ? `[Remark: ${cleanRemark}]` : null;
+
+    db.run(`INSERT INTO bookings (order_id, name, email, phone, item_name, price, booking_date, booking_time, status, tags) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [orderId, finalName, finalEmail, finalPhone, item_name, finalPrice, booking_date, booking_time, finalStatus, remarkTagVal],
         function (err) {
             if (err) return res.status(500).json({ error: 'Database error' });
 
@@ -6827,7 +6830,7 @@ const getNextOrderNumber = () => {
 
 // Create a COD / Pay at Desk booking (Public checkout)
 app.post('/api/bookings/cod', async (req, res) => {
-    const { amount, customer_details, booking_data, applied_coupon } = req.body;
+    const { amount, customer_details, booking_data, applied_coupon, staff_remark } = req.body;
     const items = Array.isArray(booking_data) ? booking_data : [booking_data];
 
     // Validate required fields
@@ -6999,9 +7002,11 @@ app.post('/api/bookings/cod', async (req, res) => {
 
         const whatsappConsentVal = (customer_details && customer_details.whatsapp_consent === false) ? 0 : 1;
         const couponVal = (applied_coupon || '').toString().trim().toUpperCase() || null;
-        db.run(`INSERT INTO bookings (order_id, name, email, phone, item_name, price, booking_date, booking_time, status, instructor_id, players, player_two_name, whatsapp_consent, applied_coupon) 
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [rowOrderId, customer_details.name, customer_details.email, customer_details.phone, item.item_name, itemPrice, item.date, item.time, 'PENDING', item.instructor_id || null, item.players || 1, item.player_two_name || null, whatsappConsentVal, couponVal],
+        const cleanRemark = String(staff_remark || '').trim();
+        const remarkTagVal = cleanRemark ? `[Remark: ${cleanRemark}]` : null;
+        db.run(`INSERT INTO bookings (order_id, name, email, phone, item_name, price, booking_date, booking_time, status, instructor_id, players, player_two_name, whatsapp_consent, applied_coupon, tags) 
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [rowOrderId, customer_details.name, customer_details.email, customer_details.phone, item.item_name, itemPrice, item.date, item.time, 'PENDING', item.instructor_id || null, item.players || 1, item.player_two_name || null, whatsappConsentVal, couponVal, remarkTagVal],
             function (err) {
                 if (err) {
                     console.error("DB Insert Error (COD):", err);

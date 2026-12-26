@@ -2517,6 +2517,10 @@
                     <label>Customer Name (Optional)</label>
                     <input type="text" id="walkinName" placeholder="e.g. Walk-in">
                 </div>
+                <div class="field" style="margin-top: 1rem;">
+                    <label>Remark / Note (Optional — flashes during desk check-in)</label>
+                    <input type="text" id="walkinRemark" placeholder="e.g. VIP guest, complimentary upgrade...">
+                </div>
                 <div class="form-row" style="grid-template-columns: 1fr 1fr; margin-top: 1rem;">
                     <div class="field">
                         <label>Phone (Optional)</label>
@@ -3581,7 +3585,13 @@
             <h2 id="topHeaderTitle"
                 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--text-primary, #0f172a);">Bookings
             </h2>
-            <div style="display: flex; align-items: center; gap: 1rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: nowrap;">
+                <button type="button" id="headerNewBookingBtn"
+                    onclick="window.open('/book.html?month=' + (new Date().getMonth() + 1) + '&year=' + new Date().getFullYear(), '_blank')"
+                    title="Create a new booking"
+                    style="display: inline-flex; align-items: center; gap: 6px; padding: 0.42rem 0.9rem; border-radius: 9999px; border: 1px solid #ea580c; background: #ea580c; color: #ffffff; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                    + New Booking
+                </button>
                 <button type="button" class="theme-toggle-btn header-theme-toggle" onclick="toggleAdminTheme()"
                     title="Switch Light/Dark theme"
                     style="display: inline-flex; align-items: center; gap: 8px; padding: 0.4rem 0.85rem; border-radius: 9999px; border: 1px solid var(--border, #e2e8f0); background: var(--bg, #f8fafc); color: var(--text-primary, #0f172a); font-size: 0.8rem; font-weight: 600; cursor: pointer;">

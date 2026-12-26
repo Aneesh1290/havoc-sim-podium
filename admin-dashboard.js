@@ -2138,6 +2138,8 @@ window.openWalkinModal = (sim, time, date) => {
     
     // Reset inputs
     document.getElementById('walkinName').value = '';
+    const remarkEl = document.getElementById('walkinRemark');
+    if (remarkEl) remarkEl.value = '';
     document.getElementById('walkinPhone').value = '';
     document.getElementById('walkinEmail').value = '';
     
@@ -2170,7 +2172,8 @@ document.getElementById('walkinForm').addEventListener('submit', async (e) => {
         booking_date: date,
         booking_time: time,
         price: parseFloat(document.getElementById('walkinPrice').value) || 0,
-        status: document.getElementById('walkinStatus').value
+        status: document.getElementById('walkinStatus').value,
+        staff_remark: (document.getElementById('walkinRemark')?.value || '').trim()
     };
     
     const res = await fetchAuth('/api/admin/bookings', {
@@ -6479,6 +6482,13 @@ window.renderDeskVerifiedBookings = function() {
                 ⭐ VIP BAND: ${escapeHtml(orderCoupon)}
             </span>
         ` : '';
+        const orderTagsStr = (orderSlots || []).map(s => s.tags || '').join(' ');
+        const remarkMatch = orderTagsStr.match(/\[Remark:\s*([^\]]+)\]/i);
+        const deskRemarkBadge = remarkMatch ? `
+            <span class="animate-pulse" style="font-size: 0.75rem; font-weight: 800; background: #fef3c7; color: #991b1b; border: 2px solid #dc2626; padding: 3px 9px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 0 8px rgba(220,38,38,0.25);">
+                ⚠️ REMARK: ${escapeHtml(remarkMatch[1].trim())}
+            </span>
+        ` : '';
 
         html += `
             <div class="desk-order-card" style="background: rgba(255,255,255,0.02); border: 1.5px solid ${isAllPaid ? 'rgba(16,185,129,0.35)' : 'rgba(239,68,68,0.35)'}; border-radius: 14px; padding: 1.15rem; margin-bottom: 0.9rem;">
@@ -6496,6 +6506,7 @@ window.renderDeskVerifiedBookings = function() {
                             </span>
                         </div>
                         ${deskVipCouponBadge}
+                        ${deskRemarkBadge}
                     </div>
                     <div>
                         ${orderBadgeHtml}
@@ -10471,8 +10482,6 @@ window.saveForgotPwSettings = async function() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ phones, emails })
         });
-        if (res.ok) alert('Recovery contacts saved!');
-        else alert('Failed to save recovery contacts.');
     } catch (e) {
         alert('Network error saving recovery contacts.');
     } finally {

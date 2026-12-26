@@ -279,11 +279,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Render immediately using local cart info + cached images (0ms latency!)
     renderCartItems(cachedImages);
 
-    // Fetch fresh products catalog and payment settings in background without blocking Order Summary
+    // Fetch fresh products catalog, payment settings, and optional admin/staff session check
+    const adminToken = localStorage.getItem("admin_token");
+    const adminSessionPromise = adminToken
+        ? fetch(BACKEND_URL + "/api/admin/me", { headers: { "Authorization": `Bearer ${adminToken}` }, credentials: "include" }).then(r => r.ok).catch(() => false)
+        : fetch(BACKEND_URL + "/api/admin/me", { credentials: "include" }).then(r => r.ok).catch(() => false);
+
     Promise.all([
         fetch(BACKEND_URL + "/api/products").then(r => r.ok ? r.json() : []).catch(() => []),
-        fetch(BACKEND_URL + "/api/settings/payment").then(r => r.ok ? r.json() : { cod: true, upi: true }).catch(() => ({ cod: true, upi: true }))
-    ]).then(([products, settings]) => {
+        fetch(BACKEND_URL + "/api/settings/payment").then(r => r.ok ? r.json() : { cod: true, upi: true }).catch(() => ({ cod: true, upi: true })),
+        adminSessionPromise
+    ]).then(([products, settings, isAdminStaff]) => {
+        window._isAdminStaffSession = !!isAdminStaff;
+        if (window._isAdminStaffSession) {
+            const remarkSec = document.getElementById('co-staff-remark-section');
+            if (remarkSec) remarkSec.style.display = 'block';
+        }
         const productMap = {};
         products.forEach(p => {
             productMap[p.name] = p.image_url || 'havoc_logo.png';
@@ -302,8 +313,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         paymentOptions.forEach(opt => {
             const m = opt.getAttribute('data-method');
 
-            // If opened in Desk Pass mode, STRICTLY force COD and hide Online
-            if (window._isDeskPassMode) {
+            // If opened in Desk Pass mode or logged-in Admin/Staff session, STRICTLY force COD and hide Online
+            if (window._isDeskPassMode || window._isAdminStaffSession) {
                 if (m === 'cod') {
                     opt.style.display = 'flex';
                     opt.classList.add('selected');
@@ -570,7 +581,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                         customer_details: { name, email, phone, whatsapp_consent: whatsappConsent },
                         booking_data,
                         desk_pass_token: window._deskPassToken || null,
-                        applied_coupon: appliedCode
+                        applied_coupon: appliedCode,
+                        staff_remark: (document.getElementById('co-staff-remark')?.value || '').trim()
                     })
                 });
 
