@@ -9965,6 +9965,7 @@ app.listen(PORT, () => {
     db.run("ALTER TABLE instructors ADD COLUMN allow_multi_sim INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE instructors ADD COLUMN can_view_pilot_bookings INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE desk_booking_tokens ADD COLUMN staff_remark TEXT", () => { });
+    db.run("ALTER TABLE bookings ADD COLUMN tags TEXT", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN pilot_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN instructor_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE payment_links ADD COLUMN refund_id TEXT", () => { });
