@@ -5527,7 +5527,7 @@ app.post('/api/admin/bookings', verifyToken, (req, res) => {
 // 1. Staff generates and sends a special Pay-at-Desk link via WhatsApp
 app.post('/api/admin/desk-booking/send-link', verifyToken, async (req, res) => {
     try {
-        const { phone, name, items } = req.body;
+        const { phone, name, items, staff_remark } = req.body;
         if (!phone || String(phone).trim().length < 7) {
             return res.status(400).json({ error: 'Valid customer phone number is required.' });
         }
@@ -5550,9 +5550,11 @@ app.post('/api/admin/desk-booking/send-link', verifyToken, async (req, res) => {
         const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
         const cartJson = JSON.stringify(itemsArr);
 
+        const cleanRemark = String(staff_remark || '').trim() || null;
+
         db.run(
-            "INSERT INTO desk_booking_tokens (token, phone, name, cart_json, expires_at) VALUES (?, ?, ?, ?, ?)",
-            [token, cleanFullPhone, customerName, cartJson, expiresAt],
+            "INSERT INTO desk_booking_tokens (token, phone, name, cart_json, expires_at, staff_remark) VALUES (?, ?, ?, ?, ?, ?)",
+            [token, cleanFullPhone, customerName, cartJson, expiresAt, cleanRemark],
             async function (insertErr) {
                 if (insertErr) {
                     console.error('[Desk Booking] Error saving token:', insertErr);
@@ -5656,6 +5658,7 @@ app.get('/api/desk-booking/verify/:token', (req, res) => {
             success: true,
             phone: row.phone,
             name: row.name,
+            staff_remark: row.staff_remark || '',
             cart: Array.isArray(cart) ? cart : [],
             token: row.token
         });
@@ -9961,6 +9964,7 @@ app.listen(PORT, () => {
     db.run("UPDATE bookings SET refund_id = '4000005093021, 3000005094180' WHERE order_id LIKE 'PAID_SP_169%' AND refund_id = '3000005094180'", [], () => { });
     db.run("ALTER TABLE instructors ADD COLUMN allow_multi_sim INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE instructors ADD COLUMN can_view_pilot_bookings INTEGER DEFAULT 0", () => { });
+    db.run("ALTER TABLE desk_booking_tokens ADD COLUMN staff_remark TEXT", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN pilot_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN instructor_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE payment_links ADD COLUMN refund_id TEXT", () => { });

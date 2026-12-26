@@ -9346,6 +9346,7 @@ window.submitCashBooking = async function(e) {
             body: JSON.stringify({
                 phone: fullPhone,
                 name,
+                staff_remark: (document.getElementById('cbRemark')?.value || '').trim(),
                 items: []
             })
         });

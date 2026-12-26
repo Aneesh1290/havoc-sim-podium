@@ -92,7 +92,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             const verifyRes = await fetch(`${BACKEND_URL}/api/desk-booking/verify/${deskPassToken}`);
             const passData = await verifyRes.json();
             if (verifyRes.ok && passData.success) {
-                // Pre-fill phone and name
+                // Pre-fill phone, name, and staff remark
+                if (passData.staff_remark) {
+                    const remarkEl = document.getElementById('co-staff-remark');
+                    if (remarkEl) remarkEl.value = passData.staff_remark;
+                }
                 if (passData.phone) {
                     const phoneInput = document.getElementById('co-phone');
                     const codeSelect = document.getElementById('co-country-code');
