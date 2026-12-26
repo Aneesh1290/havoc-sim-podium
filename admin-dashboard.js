@@ -1198,7 +1198,7 @@ window.openOrderDetails = (baseOrderId) => {
                 <div class="od-summary-row" style="color: #4ade80; font-weight: 700; background: rgba(34,197,94,0.08); padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(34,197,94,0.2); margin: 6px 0;">
                     <span style="display: flex; align-items: center; gap: 6px;">
                         <span>🏷️ Coupon Discount</span>
-                        ${appliedCouponCode ? `<span style="font-family: monospace; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 900;">${escapeHtml(appliedCouponCode)}</span>` : '<span style="font-family: monospace; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 900;">50% OFF</span>'}
+                        ${appliedCouponCode ? `<span style="font-family: monospace; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 900;">${escapeHtml(appliedCouponCode)}</span>` : `<span style="font-family: monospace; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 900;">${(cleanOrderId.startsWith('PAID_PILOT_') || totalOrderAmount === 0) ? 'PILOT FREE (100% OFF)' : '50% OFF'}</span>`}
                     </span>
                     <span>-₹${(discountAmount * 1.18).toFixed(2)}</span>
                 </div>
