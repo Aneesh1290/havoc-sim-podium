@@ -10700,20 +10700,38 @@ window.sendAllTestWhatsApp = async function() {
         ['havoc_admin_booking_reminder', 'Admin 30m Alert'],
         ['desk_checkin_otp', 'OTP Message']
     ];
+    const phone = (document.getElementById('testWaPhoneInput')?.value || '').trim();
+    const statusBox = document.getElementById('testWaStatusBox');
+    if (!phone || phone.replace(/\D/g, '').length < 10) {
+        alert('Please enter a valid 10+ digit phone number.');
+        return;
+    }
     const orig = btn ? btn.innerHTML : '✈️ Send All (8)';
     if (btn) { btn.innerHTML = 'Sending All...'; btn.disabled = true; }
-    let okCount = 0;
+    const results = [];
     for (const [tpl, label] of templates) {
-        const ok = await window.sendTestWhatsAppTemplate(tpl, label);
-        if (ok) okCount++;
+        try {
+            const res = await fetchAuth('/api/admin/settings/test-whatsapp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ template: tpl, phone })
+            });
+            const data = await res.json();
+            results.push({ label, ok: !!(res.ok && data.success), msg: (res.ok && data.success) ? 'Sent ✓' : (data.error || 'Error') });
+        } catch (e) {
+            results.push({ label, ok: false, msg: 'Network error' });
+        }
     }
-    const statusBox = document.getElementById('testWaStatusBox');
     if (statusBox) {
-        statusBox.style.display = 'flex';
-        statusBox.style.background = okCount === templates.length ? '#ecfdf5' : '#fef3c7';
-        statusBox.style.border = okCount === templates.length ? '1px solid #a7f3d0' : '1px solid #fcd34d';
-        statusBox.style.color = okCount === templates.length ? '#047857' : '#92400e';
-        statusBox.innerHTML = `<span>All Templates</span><span>${okCount}/${templates.length} Sent ✓</span>`;
+        statusBox.style.display = 'block';
+        statusBox.style.background = 'rgba(148,163,184,0.08)';
+        statusBox.style.border = '1px solid var(--border)';
+        statusBox.innerHTML = results.map(r => `
+            <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;color:${r.ok ? '#059669' : '#dc2626'};font-size:0.82rem;">
+                <strong>${r.label}</strong>
+                <span>${r.msg}</span>
+            </div>
+        `).join('');
     }
     if (btn) { btn.innerHTML = orig; btn.disabled = false; }
 };
