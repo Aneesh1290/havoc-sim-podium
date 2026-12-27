@@ -133,8 +133,33 @@ const sendConfirmationEmail = async (bookingOrBookings) => {
     </div>
     `;
 
+    const parseSlotSortKey = (b) => {
+        const cleanDate = String(b.booking_date || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+        const year = new Date().getFullYear();
+        const d = new Date(`${cleanDate} ${year}`);
+        const dateMs = isNaN(d.getTime()) ? 0 : d.getTime();
+        const m = String(b.booking_time || '').match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+        let mins = 0;
+        if (m) {
+            let h = parseInt(m[1], 10);
+            const min = parseInt(m[2] || '0', 10);
+            const mer = m[3].toUpperCase();
+            if (mer === 'PM' && h !== 12) h += 12;
+            if (mer === 'AM' && h === 12) h = 0;
+            mins = h * 60 + min;
+        }
+        return { dateMs, mins };
+    };
+
+    const sortedBookings = [...bookings].sort((a, b) => {
+        const ka = parseSlotSortKey(a);
+        const kb = parseSlotSortKey(b);
+        if (ka.dateMs !== kb.dateMs) return ka.dateMs - kb.dateMs;
+        return ka.mins - kb.mins;
+    });
+
     // Plain text version
-    const textItems = bookings.map(b => {
+    const textItems = sortedBookings.map(b => {
         const isDuo = (Number(b.players) === 2);
         return `- ${b.item_name} | ${b.booking_date} at ${b.booking_time} | ${isDuo ? '2 Players Duo' : '1 Player'}${b.player_two_name ? ` (P2: ${b.player_two_name})` : ''} | ₹${b.price}`;
     }).join('\n');
@@ -143,6 +168,73 @@ const sendConfirmationEmail = async (bookingOrBookings) => {
 
     const adminSubject = `New Booking Alert: #${baseOrderId} - ${customerName} (${bookings.length} item${bookings.length > 1 ? 's' : ''})`;
     const adminText = `A new order has been booked.\n\nOrder ID: #${baseOrderId}\nCustomer Name: ${customerName}\nCustomer Email: ${customerEmail}\nTotal Amount: ₹${totalAmount.toFixed(2)}\n\nExperiences (${bookings.length}):\n${textItems}\n\nPlease check the admin dashboard for details.`;
+
+    const adminRowsHtml = sortedBookings.map(b => {
+        const isDuo = (Number(b.players) === 2);
+        const playersText = isDuo ? `2 Players Duo${b.player_two_name ? ` (${b.player_two_name})` : ''}` : '1 Player';
+        return `
+            <tr>
+                <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-size:13px;white-space:nowrap;">${b.booking_date || '-'}</td>
+                <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;font-size:13px;white-space:nowrap;">${b.booking_time || '-'}</td>
+                <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#334155;font-size:13px;">${b.item_name || '-'}</td>
+                <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;">${playersText}</td>
+                <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;font-size:13px;text-align:right;">₹${Number(b.price || 0).toFixed(2)}</td>
+            </tr>
+        `;
+    }).join('');
+
+    const customerPhone = primary.phone ? String(primary.phone).trim() : '';
+    const adminHtml = `
+        <div style="background:#f8fafc;padding:24px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+                <div style="background:#e11d24;padding:18px 24px;color:#ffffff;">
+                    <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;opacity:0.9;font-weight:700;">Havoc Sim Podium</div>
+                    <div style="font-size:20px;font-weight:800;margin-top:4px;">New Booking Alert — #${baseOrderId}</div>
+                </div>
+                <div style="padding:20px 24px;">
+                    <table style="width:100%;border-collapse:collapse;margin-bottom:20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+                        <tr>
+                            <td style="padding:10px 14px;color:#64748b;font-size:13px;width:140px;">Customer Name</td>
+                            <td style="padding:10px 14px;color:#0f172a;font-size:14px;font-weight:700;">${customerName}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#64748b;font-size:13px;">Customer Email</td>
+                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#0f172a;font-size:13px;">${customerEmail || '-'}</td>
+                        </tr>
+                        ${customerPhone ? `
+                        <tr>
+                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#64748b;font-size:13px;">Phone</td>
+                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#0f172a;font-size:13px;">${customerPhone}</td>
+                        </tr>` : ''}
+                        <tr>
+                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#64748b;font-size:13px;">Total Amount</td>
+                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#059669;font-size:15px;font-weight:800;">₹${totalAmount.toFixed(2)} <span style="color:#64748b;font-weight:500;font-size:12px;">(${bookings.length} slot${bookings.length > 1 ? 's' : ''})</span></td>
+                        </tr>
+                    </table>
+
+                    <div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:10px;">Booked Slots (Chronological)</div>
+                    <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+                        <thead>
+                            <tr style="background:#f1f5f9;text-align:left;">
+                                <th style="padding:10px 12px;font-size:11px;text-transform:uppercase;color:#475569;border-bottom:1px solid #e2e8f0;">Date</th>
+                                <th style="padding:10px 12px;font-size:11px;text-transform:uppercase;color:#475569;border-bottom:1px solid #e2e8f0;">Time</th>
+                                <th style="padding:10px 12px;font-size:11px;text-transform:uppercase;color:#475569;border-bottom:1px solid #e2e8f0;">Simulator</th>
+                                <th style="padding:10px 12px;font-size:11px;text-transform:uppercase;color:#475569;border-bottom:1px solid #e2e8f0;">Players</th>
+                                <th style="padding:10px 12px;font-size:11px;text-transform:uppercase;color:#475569;border-bottom:1px solid #e2e8f0;text-align:right;">Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${adminRowsHtml}
+                        </tbody>
+                    </table>
+
+                    <div style="margin-top:22px;text-align:center;">
+                        <a href="https://www.havocsim.in/admin-dashboard.html" style="display:inline-block;background:#e11d24;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 22px;border-radius:8px;">Open Admin Dashboard</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
 
     const customerSubject = bookings.length === 1
         ? `Booking Confirmed [${bookings[0].players == 2 ? '2-Player Duo Pass' : '1-Player'}]: ${bookings[0].item_name} - ${bookings[0].booking_date}`
@@ -161,7 +253,8 @@ const sendConfirmationEmail = async (bookingOrBookings) => {
             from: `"Havoc System" <${process.env.SMTP_USER}>`,
             to: 'havochobbysim@gmail.com',
             subject: adminSubject,
-            text: adminText
+            text: adminText,
+            html: adminHtml
         });
         
         console.log(`[${new Date().toISOString()}] Single unified confirmation email sent to ${customerEmail} for order #${baseOrderId} (${bookings.length} items)`);
