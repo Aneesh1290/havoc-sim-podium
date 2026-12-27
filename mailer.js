@@ -193,24 +193,24 @@ const sendConfirmationEmail = async (bookingOrBookings) => {
                     <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;opacity:0.9;font-weight:700;">Havoc Sim Podium</div>
                     <div style="font-size:20px;font-weight:800;margin-top:4px;">New Booking Alert — #${baseOrderId}</div>
                 </div>
-                <div style="padding:20px 24px;">
-                    <table style="width:100%;border-collapse:collapse;margin-bottom:20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+                <div style="padding:16px;">
+                    <table style="width:100%;table-layout:fixed;border-collapse:collapse;margin-bottom:18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
                         <tr>
-                            <td style="padding:10px 14px;color:#64748b;font-size:13px;width:140px;">Customer Name</td>
-                            <td style="padding:10px 14px;color:#0f172a;font-size:14px;font-weight:700;">${customerName}</td>
+                            <td style="padding:10px 12px;color:#64748b;font-size:12px;width:105px;vertical-align:top;">Customer</td>
+                            <td style="padding:10px 12px;color:#0f172a;font-size:13px;font-weight:700;word-break:break-word;">${customerName}</td>
                         </tr>
                         <tr>
-                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#64748b;font-size:13px;">Customer Email</td>
-                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#0f172a;font-size:13px;">${customerEmail || '-'}</td>
+                            <td style="padding:10px 12px;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;vertical-align:top;">Email</td>
+                            <td style="padding:10px 12px;border-top:1px solid #e2e8f0;color:#0f172a;font-size:12px;word-break:break-all;overflow-wrap:anywhere;">${customerEmail || '-'}</td>
                         </tr>
                         ${customerPhone ? `
                         <tr>
-                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#64748b;font-size:13px;">Phone</td>
-                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#0f172a;font-size:13px;">${customerPhone}</td>
+                            <td style="padding:10px 12px;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;vertical-align:top;">Phone</td>
+                            <td style="padding:10px 12px;border-top:1px solid #e2e8f0;color:#0f172a;font-size:13px;word-break:break-word;">${customerPhone}</td>
                         </tr>` : ''}
                         <tr>
-                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#64748b;font-size:13px;">Total Amount</td>
-                            <td style="padding:10px 14px;border-top:1px solid #e2e8f0;color:#059669;font-size:15px;font-weight:800;">₹${totalAmount.toFixed(2)} <span style="color:#64748b;font-weight:500;font-size:12px;">(${bookings.length} slot${bookings.length > 1 ? 's' : ''})</span></td>
+                            <td style="padding:10px 12px;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;vertical-align:top;">Total</td>
+                            <td style="padding:10px 12px;border-top:1px solid #e2e8f0;color:#059669;font-size:14px;font-weight:800;">₹${totalAmount.toFixed(2)} <span style="color:#64748b;font-weight:500;font-size:12px;">(${bookings.length} slot${bookings.length > 1 ? 's' : ''})</span></td>
                         </tr>
                     </table>
 
