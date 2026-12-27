@@ -2385,7 +2385,8 @@ setInterval(() => {
                 const sentKey = `${isoDate}_${t}`;
                 if (_dailySummarySentKeys.has(sentKey)) continue;
                 _dailySummarySentKeys.add(sentKey);
-                await dispatchDailyInstructorSummary();
+                const cronRes = await dispatchDailyInstructorSummary();
+                console.log('[DailySummaryCron]', sentKey, cronRes);
             }
         }
     });
