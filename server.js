@@ -2740,7 +2740,7 @@ app.post('/api/admin/settings/test-whatsapp', verifyToken, async (req, res) => {
         const sampleBodies = {
             simpodium_booking_confirmation: ['Test Customer', '#TEST_001', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM', '₹708.00'],
             havoc_pilot_booking_alert: ['Test Pilot', '#PAID_PILOT_TEST', 'https://www.havocsim.in/pilot-booking-details?orderId=PAID_PILOT_TEST', 'Dec 28 (Mon)'],
-            havoc_instructor_reminder: ['Test Instructor', 'Test Customer', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM'],
+            havoc_instructor_reminder: ['Test Instructor', 'Test Customer', 'Race Sim F1', 'Dec 28 (Mon)', '11:00AM-11:30AM'],
             havoc_daily_instructor_status_4v: ['Dec 28 (Mon)', '2 Active', 'https://www.havocsim.in/instructor-summary', 'Havoc Sim Podium'],
             havoc_admin_booking_reminder: ['11:00AM-11:30AM', 'Dec 28 (Mon)', 'https://www.havocsim.in/admin-dashboard.html'],
             havoc_advance_booking_reminder: ['Test Customer', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM', 'https://www.havocsim.in/pay.html'],
