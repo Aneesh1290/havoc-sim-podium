@@ -10691,15 +10691,16 @@ window.sendTestWhatsAppTemplate = async function(tpl, label) {
 window.sendAllTestWhatsApp = async function() {
     const btn = document.getElementById('sendAllWaBtn');
     const templates = [
-        ['havoc_booking_confirmation', 'Booking Confirmation'],
+        ['simpodium_booking_confirmation', 'Booking Confirmation'],
         ['havoc_payment_link', 'Payment Link'],
+        ['havoc_advance_booking_reminder', 'Advance Reminder'],
         ['havoc_pilot_booking_alert', 'Pilot Booking Alert'],
         ['havoc_instructor_reminder', 'Instructor Prior Reminder'],
-        ['havoc_instructor_summary', 'Instructor Daily Summary'],
-        ['havoc_upcoming_slot_alert', 'Admin 30m Alert'],
+        ['havoc_daily_instructor_status_4v', 'Daily Instructor Status'],
+        ['havoc_admin_booking_reminder', 'Admin 30m Alert'],
         ['desk_checkin_otp', 'OTP Message']
     ];
-    const orig = btn ? btn.innerHTML : '✈️ Send All (7)';
+    const orig = btn ? btn.innerHTML : '✈️ Send All (8)';
     if (btn) { btn.innerHTML = 'Sending All...'; btn.disabled = true; }
     let okCount = 0;
     for (const [tpl, label] of templates) {

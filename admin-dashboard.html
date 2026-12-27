@@ -5364,16 +5364,20 @@
                         style="flex: 1; min-width: 220px; padding: 0.65rem 0.9rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg, #1a1a24); color: var(--text-primary, #fff); font-size: 0.9rem;">
                     <button type="button" id="sendAllWaBtn" onclick="sendAllTestWhatsApp()" class="btn"
                         style="background: #059669; color: #fff; border: none; padding: 0.65rem 1.25rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem;">
-                        ✈️ Send All (7)
+                        ✈️ Send All (8)
                     </button>
                 </div>
                 <div id="testWaGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.65rem;">
-                    <button type="button" onclick="sendTestWhatsAppTemplate('havoc_booking_confirmation', 'Booking Confirmation')" style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0.9rem;border-radius:10px;border:1px solid var(--border);background:var(--input-bg,#1a1a24);color:var(--text-primary,#fff);cursor:pointer;text-align:left;">
-                        <div><div style="font-weight:700;font-size:0.85rem;">Booking Confirmation</div><div style="font-size:0.75rem;color:var(--muted);font-family:monospace;">havoc_booking_confirmation</div></div>
+                    <button type="button" onclick="sendTestWhatsAppTemplate('simpodium_booking_confirmation', 'Booking Confirmation')" style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0.9rem;border-radius:10px;border:1px solid var(--border);background:var(--input-bg,#1a1a24);color:var(--text-primary,#fff);cursor:pointer;text-align:left;">
+                        <div><div style="font-weight:700;font-size:0.85rem;">Booking Confirmation</div><div style="font-size:0.75rem;color:var(--muted);font-family:monospace;">simpodium_booking_confirmation</div></div>
                         <span style="color:#10B981;font-size:1rem;">✈️</span>
                     </button>
                     <button type="button" onclick="sendTestWhatsAppTemplate('havoc_payment_link', 'Payment Link')" style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0.9rem;border-radius:10px;border:1px solid var(--border);background:var(--input-bg,#1a1a24);color:var(--text-primary,#fff);cursor:pointer;text-align:left;">
                         <div><div style="font-weight:700;font-size:0.85rem;">Payment Link</div><div style="font-size:0.75rem;color:var(--muted);font-family:monospace;">havoc_payment_link</div></div>
+                        <span style="color:#10B981;font-size:1rem;">✈️</span>
+                    </button>
+                    <button type="button" onclick="sendTestWhatsAppTemplate('havoc_advance_booking_reminder', 'Advance Reminder')" style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0.9rem;border-radius:10px;border:1px solid var(--border);background:var(--input-bg,#1a1a24);color:var(--text-primary,#fff);cursor:pointer;text-align:left;">
+                        <div><div style="font-weight:700;font-size:0.85rem;">Advance Reminder</div><div style="font-size:0.75rem;color:var(--muted);font-family:monospace;">havoc_advance_booking_reminder</div></div>
                         <span style="color:#10B981;font-size:1rem;">✈️</span>
                     </button>
                     <button type="button" onclick="sendTestWhatsAppTemplate('havoc_pilot_booking_alert', 'Pilot Booking Alert')" style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0.9rem;border-radius:10px;border:1px solid var(--border);background:var(--input-bg,#1a1a24);color:var(--text-primary,#fff);cursor:pointer;text-align:left;">
@@ -5384,12 +5388,12 @@
                         <div><div style="font-weight:700;font-size:0.85rem;">Instructor Prior Reminder</div><div style="font-size:0.75rem;color:var(--muted);font-family:monospace;">havoc_instructor_reminder</div></div>
                         <span style="color:#10B981;font-size:1rem;">✈️</span>
                     </button>
-                    <button type="button" onclick="sendTestWhatsAppTemplate('havoc_instructor_summary', 'Instructor Daily Summary')" style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0.9rem;border-radius:10px;border:1px solid var(--border);background:var(--input-bg,#1a1a24);color:var(--text-primary,#fff);cursor:pointer;text-align:left;">
-                        <div><div style="font-weight:700;font-size:0.85rem;">Instructor Daily Summary</div><div style="font-size:0.75rem;color:var(--muted);font-family:monospace;">havoc_instructor_summary</div></div>
+                    <button type="button" onclick="sendTestWhatsAppTemplate('havoc_daily_instructor_status_4v', 'Daily Instructor Status')" style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0.9rem;border-radius:10px;border:1px solid var(--border);background:var(--input-bg,#1a1a24);color:var(--text-primary,#fff);cursor:pointer;text-align:left;">
+                        <div><div style="font-weight:700;font-size:0.85rem;">Daily Instructor Status</div><div style="font-size:0.75rem;color:var(--muted);font-family:monospace;">havoc_daily_instructor_status_4v</div></div>
                         <span style="color:#10B981;font-size:1rem;">✈️</span>
                     </button>
-                    <button type="button" onclick="sendTestWhatsAppTemplate('havoc_upcoming_slot_alert', 'Admin 30m Alert')" style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0.9rem;border-radius:10px;border:1px solid var(--border);background:var(--input-bg,#1a1a24);color:var(--text-primary,#fff);cursor:pointer;text-align:left;">
-                        <div><div style="font-weight:700;font-size:0.85rem;">Admin 30m Alert</div><div style="font-size:0.75rem;color:var(--muted);font-family:monospace;">havoc_upcoming_slot_alert</div></div>
+                    <button type="button" onclick="sendTestWhatsAppTemplate('havoc_admin_booking_reminder', 'Admin 30m Alert')" style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0.9rem;border-radius:10px;border:1px solid var(--border);background:var(--input-bg,#1a1a24);color:var(--text-primary,#fff);cursor:pointer;text-align:left;">
+                        <div><div style="font-weight:700;font-size:0.85rem;">Admin 30m Alert</div><div style="font-size:0.75rem;color:var(--muted);font-family:monospace;">havoc_admin_booking_reminder</div></div>
                         <span style="color:#10B981;font-size:1rem;">✈️</span>
                     </button>
                     <button type="button" onclick="sendTestWhatsAppTemplate('desk_checkin_otp', 'OTP Message')" style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0.9rem;border-radius:10px;border:1px solid var(--border);background:var(--input-bg,#1a1a24);color:var(--text-primary,#fff);cursor:pointer;text-align:left;">
