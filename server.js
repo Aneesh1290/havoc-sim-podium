@@ -2372,12 +2372,12 @@ setInterval(() => {
         const m = String(t || '').trim().match(/^(\d{1,2}):(\d{2})$/);
         return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : -1;
     };
-    db.all("SELECT key, value FROM settings WHERE key IN ('inst_daily_enabled', 'inst_daily_time', 'inst_daily_time_2')", [], async (err, rows) => {
+    db.all("SELECT key, value FROM settings WHERE key IN ('inst_daily_enabled', 'inst_daily_time', 'inst_daily_time2')", [], async (err, rows) => {
         if (err || !rows) return;
         const map = {};
         rows.forEach(r => { map[r.key] = r.value; });
         if (map.inst_daily_enabled !== '1') return;
-        for (const t of [map.inst_daily_time, map.inst_daily_time_2]) {
+        for (const t of [map.inst_daily_time, map.inst_daily_time2]) {
             const targetMins = toMins(t);
             if (targetMins < 0) continue;
             const diff = nowMins - targetMins;
