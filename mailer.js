@@ -173,13 +173,15 @@ const sendConfirmationEmail = async (bookingOrBookings) => {
         const isDuo = (Number(b.players) === 2);
         const playersText = isDuo ? `2 Players Duo${b.player_two_name ? ` (${b.player_two_name})` : ''}` : '1 Player';
         return `
-            <tr>
-                <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-size:13px;white-space:nowrap;">${b.booking_date || '-'}</td>
-                <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;font-size:13px;white-space:nowrap;">${b.booking_time || '-'}</td>
-                <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#334155;font-size:13px;">${b.item_name || '-'}</td>
-                <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;">${playersText}</td>
-                <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;font-size:13px;text-align:right;">₹${Number(b.price || 0).toFixed(2)}</td>
-            </tr>
+            <div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;margin-bottom:8px;background:#ffffff;">
+                <table style="width:100%;border-collapse:collapse;">
+                    <tr>
+                        <td style="color:#0f172a;font-size:13px;font-weight:700;">📅 ${b.booking_date || '-'} &bull; ⏰ ${b.booking_time || '-'}</td>
+                        <td style="color:#059669;font-size:14px;font-weight:800;text-align:right;white-space:nowrap;">₹${Number(b.price || 0).toFixed(2)}</td>
+                    </tr>
+                </table>
+                <div style="color:#334155;font-size:13px;margin-top:4px;">🎮 ${b.item_name || '-'} &bull; 👤 ${playersText}</div>
+            </div>
         `;
     }).join('');
 
@@ -213,20 +215,9 @@ const sendConfirmationEmail = async (bookingOrBookings) => {
                     </table>
 
                     <div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:10px;">Booked Slots (Chronological)</div>
-                    <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
-                        <thead>
-                            <tr style="background:#f1f5f9;text-align:left;">
-                                <th style="padding:10px 12px;font-size:11px;text-transform:uppercase;color:#475569;border-bottom:1px solid #e2e8f0;">Date</th>
-                                <th style="padding:10px 12px;font-size:11px;text-transform:uppercase;color:#475569;border-bottom:1px solid #e2e8f0;">Time</th>
-                                <th style="padding:10px 12px;font-size:11px;text-transform:uppercase;color:#475569;border-bottom:1px solid #e2e8f0;">Simulator</th>
-                                <th style="padding:10px 12px;font-size:11px;text-transform:uppercase;color:#475569;border-bottom:1px solid #e2e8f0;">Players</th>
-                                <th style="padding:10px 12px;font-size:11px;text-transform:uppercase;color:#475569;border-bottom:1px solid #e2e8f0;text-align:right;">Price</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${adminRowsHtml}
-                        </tbody>
-                    </table>
+                    <div>
+                        ${adminRowsHtml}
+                    </div>
 
                     <div style="margin-top:22px;text-align:center;">
                         <a href="https://www.havocsim.in/admin-dashboard.html" style="display:inline-block;background:#e11d24;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 22px;border-radius:8px;">Open Admin Dashboard</a>
