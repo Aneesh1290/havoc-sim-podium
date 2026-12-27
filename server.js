@@ -2741,13 +2741,17 @@ app.post('/api/admin/settings/test-whatsapp', verifyToken, async (req, res) => {
             simpodium_booking_confirmation: ['Test Customer', '#TEST_001', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM', '₹708.00'],
             havoc_pilot_booking_alert: ['Test Pilot', '#PAID_PILOT_TEST', 'https://www.havocsim.in/pilot-booking-details?orderId=PAID_PILOT_TEST', 'Dec 28 (Mon)'],
             havoc_instructor_reminder: ['Test Instructor', 'Test Customer', 'Race Sim F1', 'Dec 28 (Mon)', '11:00AM-11:30AM'],
-            havoc_daily_instructor_status_4v: ['Dec 28 (Mon)', '2 Active', 'https://www.havocsim.in/instructor-summary', 'Havoc Sim Podium'],
-            havoc_admin_booking_reminder: ['11:00AM-11:30AM', 'Dec 28 (Mon)', 'https://www.havocsim.in/admin-dashboard.html'],
-            havoc_advance_booking_reminder: ['Test Customer', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM', 'https://www.havocsim.in/pay.html'],
+            havoc_daily_instructor_status_4v: ['Dec 28 (Mon)', '2 Active', 'https://www.havocsim.in/instructor-summary'],
+            havoc_admin_booking_reminder: ['Test Customer', '#TEST_001', 'Race Sim F1', 'Dec 28 (Mon)', '11:00AM-11:30AM'],
+            havoc_advance_booking_reminder: ['Test Customer', '#TEST_001', 'Race Sim F1', 'Dec 28 (Mon)', '11:00AM-11:30AM', '₹500.00', 'https://www.havocsim.in/pay.html'],
             desk_checkin_otp: ['123456'],
-            havoc_payment_link: ['Test Customer', '₹500.00', 'https://www.havocsim.in/pay.html']
+            havoc_payment_link: ['Test Customer', '#PAY_TEST', '₹500.00', 'https://www.havocsim.in/pay.html']
         };
         const bodyValues = sampleBodies[template] || ['Test Value 1', 'Test Value 2'];
+        const templatePayload = { name: template, languageCode: 'en', bodyValues };
+        if (template === 'desk_checkin_otp') {
+            templatePayload.buttonValues = { '0': ['123456'] };
+        }
 
         const resp = await fetch('https://api.interakt.ai/v1/public/message/', {
             method: 'POST',
@@ -2757,7 +2761,7 @@ app.post('/api/admin/settings/test-whatsapp', verifyToken, async (req, res) => {
                 phoneNumber,
                 callbackData: `test_tpl_${template}`,
                 type: 'Template',
-                template: { name: template, languageCode: 'en', bodyValues }
+                template: templatePayload
             })
         });
         const data = await resp.json().catch(() => ({}));
