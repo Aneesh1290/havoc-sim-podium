@@ -2732,7 +2732,7 @@ app.post('/api/admin/settings/test-email', verifyToken, async (req, res) => {
             { order_id: 'TEST_001_2', name: 'Test Customer', email: to, phone: '+91 9876543210', item_name: 'Flight Sim Pro (Airbus Edition)', booking_date: 'Dec 28 (Mon)', booking_time: '2:00PM-2:30PM', players: 1, price: 354 },
             { order_id: 'TEST_001_1', name: 'Test Customer', email: to, phone: '+91 9876543210', item_name: 'Race Sim F1', booking_date: 'Dec 28 (Mon)', booking_time: '11:00AM-11:30AM', players: 1, price: 354 }
         ];
-        await mailer.sendBookingConfirmationEmail(sampleBookings);
+        await sendBookingConfirmationEmail(sampleBookings);
         res.json({ success: true, to });
     } catch (err) {
         res.status(500).json({ error: err.message || 'Failed to send test email' });
