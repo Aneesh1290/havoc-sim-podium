@@ -2363,6 +2363,26 @@ app.get('/api/cron/instructor-daily-summary', async (req, res) => {
     res.json(result);
 });
 
+const _dailySummarySentKeys = new Set();
+setInterval(() => {
+    const nowIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const isoDate = nowIst.toISOString().slice(0, 10);
+    const hhmm = nowIst.toISOString().slice(11, 16);
+    db.all("SELECT key, value FROM settings WHERE key IN ('inst_daily_enabled', 'inst_daily_time', 'inst_daily_time_2')", [], async (err, rows) => {
+        if (err || !rows) return;
+        const map = {};
+        rows.forEach(r => { map[r.key] = r.value; });
+        if (map.inst_daily_enabled !== '1') return;
+        const t1 = (map.inst_daily_time || '').trim();
+        const t2 = (map.inst_daily_time_2 || '').trim();
+        if (hhmm !== t1 && hhmm !== t2) return;
+        const sentKey = `${isoDate}_${hhmm}`;
+        if (_dailySummarySentKeys.has(sentKey)) return;
+        _dailySummarySentKeys.add(sentKey);
+        await dispatchDailyInstructorSummary();
+    });
+}, 60 * 1000);
+
 app.get('/api/admin/instructor-reminder-settings', verifyToken, verifySuperAdmin, (req, res) => {
     db.all("SELECT key, value FROM settings WHERE key IN ('inst_reminder_enabled', 'inst_reminder_minutes', 'inst_reminder_template')", [], (err, rows) => {
         if (err) return res.status(500).json({ error: 'Database error' });
