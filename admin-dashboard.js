@@ -10639,16 +10639,20 @@ window.restoreAllNoShowsAndProceed = async function() {
     }
 };
 
-window.sendTestWhatsAppTemplate = async function() {
-    const btn = document.getElementById('sendTestWaBtn');
-    const tpl = document.getElementById('testWaTemplateSelect')?.value;
+window.sendTestWhatsAppTemplate = async function(tpl, label) {
     const phone = (document.getElementById('testWaPhoneInput')?.value || '').trim();
+    const statusBox = document.getElementById('testWaStatusBox');
     if (!phone || phone.replace(/\D/g, '').length < 10) {
         alert('Please enter a valid 10+ digit phone number.');
-        return;
+        return false;
     }
-    const origText = btn ? btn.innerHTML : '💬 Send Test WhatsApp';
-    if (btn) { btn.innerHTML = 'Sending...'; btn.disabled = true; }
+    if (statusBox) {
+        statusBox.style.display = 'flex';
+        statusBox.style.background = 'rgba(148,163,184,0.12)';
+        statusBox.style.border = '1px solid var(--border)';
+        statusBox.style.color = 'var(--text-primary, #fff)';
+        statusBox.innerHTML = `<span>${label || tpl}</span><span>Sending...</span>`;
+    }
     try {
         const res = await fetchAuth('/api/admin/settings/test-whatsapp', {
             method: 'POST',
@@ -10657,15 +10661,60 @@ window.sendTestWhatsAppTemplate = async function() {
         });
         const data = await res.json();
         if (res.ok && data.success) {
-            alert(`✅ Test WhatsApp (${tpl}) sent to ${phone}`);
+            if (statusBox) {
+                statusBox.style.background = '#ecfdf5';
+                statusBox.style.border = '1px solid #a7f3d0';
+                statusBox.style.color = '#047857';
+                statusBox.innerHTML = `<span>${label || tpl}</span><span>Sent ✓</span>`;
+            }
+            return true;
         } else {
-            alert(`❌ Failed: ${data.error || 'Unknown error'}`);
+            if (statusBox) {
+                statusBox.style.background = '#fef2f2';
+                statusBox.style.border = '1px solid #fecaca';
+                statusBox.style.color = '#b91c1c';
+                statusBox.innerHTML = `<span>${label || tpl}</span><span>Failed: ${data.error || 'Error'}</span>`;
+            }
+            return false;
         }
     } catch (e) {
-        alert('❌ Network error sending test WhatsApp');
-    } finally {
-        if (btn) { btn.innerHTML = origText; btn.disabled = false; }
+        if (statusBox) {
+            statusBox.style.background = '#fef2f2';
+            statusBox.style.border = '1px solid #fecaca';
+            statusBox.style.color = '#b91c1c';
+            statusBox.innerHTML = `<span>${label || tpl}</span><span>Network error</span>`;
+        }
+        return false;
     }
+};
+
+window.sendAllTestWhatsApp = async function() {
+    const btn = document.getElementById('sendAllWaBtn');
+    const templates = [
+        ['havoc_booking_confirmation', 'Booking Confirmation'],
+        ['havoc_payment_link', 'Payment Link'],
+        ['havoc_pilot_booking_alert', 'Pilot Booking Alert'],
+        ['havoc_instructor_reminder', 'Instructor Prior Reminder'],
+        ['havoc_instructor_summary', 'Instructor Daily Summary'],
+        ['havoc_upcoming_slot_alert', 'Admin 30m Alert'],
+        ['desk_checkin_otp', 'OTP Message']
+    ];
+    const orig = btn ? btn.innerHTML : '✈️ Send All (7)';
+    if (btn) { btn.innerHTML = 'Sending All...'; btn.disabled = true; }
+    let okCount = 0;
+    for (const [tpl, label] of templates) {
+        const ok = await window.sendTestWhatsAppTemplate(tpl, label);
+        if (ok) okCount++;
+    }
+    const statusBox = document.getElementById('testWaStatusBox');
+    if (statusBox) {
+        statusBox.style.display = 'flex';
+        statusBox.style.background = okCount === templates.length ? '#ecfdf5' : '#fef3c7';
+        statusBox.style.border = okCount === templates.length ? '1px solid #a7f3d0' : '1px solid #fcd34d';
+        statusBox.style.color = okCount === templates.length ? '#047857' : '#92400e';
+        statusBox.innerHTML = `<span>All Templates</span><span>${okCount}/${templates.length} Sent ✓</span>`;
+    }
+    if (btn) { btn.innerHTML = orig; btn.disabled = false; }
 };
 
 window.sendTestAdminEmail = async function() {
