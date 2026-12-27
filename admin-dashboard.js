@@ -10639,6 +10639,31 @@ window.restoreAllNoShowsAndProceed = async function() {
     }
 };
 
+window.sendTestAdminEmail = async function() {
+    const btn = document.getElementById('sendTestAdminEmailBtn');
+    const input = document.getElementById('testAdminEmailInput');
+    const toEmail = (input?.value || '').trim() || 'havochobbysim@gmail.com';
+    const origText = btn ? btn.innerHTML : '📧 Send Test Email';
+    if (btn) { btn.innerHTML = 'Sending...'; btn.disabled = true; }
+    try {
+        const res = await fetchAuth('/api/admin/settings/test-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ to: toEmail })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            alert(`✅ Test admin email sent to ${data.to}`);
+        } else {
+            alert(`❌ Failed: ${data.error || 'Unknown error'}`);
+        }
+    } catch (e) {
+        alert('❌ Network error sending test email');
+    } finally {
+        if (btn) { btn.innerHTML = origText; btn.disabled = false; }
+    }
+};
+
 window.toggleInstructorPilotBookings = async function(id, enabled) {
     try {
         const res = await fetchAuth(`/api/admin/instructors/${id}/pilot-bookings`, {
