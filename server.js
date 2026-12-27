@@ -2744,7 +2744,7 @@ app.post('/api/admin/settings/test-whatsapp', verifyToken, async (req, res) => {
             desk_checkin_otp: ['123456'],
             havoc_upcoming_slot_alert: ['11:00AM-11:30AM', 'Dec 28 (Mon)', 'https://www.havocsim.in/admin-dashboard.html'],
             havoc_payment_link: ['Test Customer', '₹500.00', 'https://www.havocsim.in/pay.html'],
-            booking_confirmation: ['Test Customer', '#TEST_001', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM']
+            havoc_booking_confirmation: ['Test Customer', '#TEST_001', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM']
         };
         const bodyValues = sampleBodies[template] || ['Test Value 1', 'Test Value 2'];
 
