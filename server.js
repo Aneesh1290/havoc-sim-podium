@@ -2367,21 +2367,29 @@ const _dailySummarySentKeys = new Set();
 setInterval(() => {
     const nowIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const isoDate = nowIst.toISOString().slice(0, 10);
-    const hhmm = nowIst.toISOString().slice(11, 16);
+    const nowMins = nowIst.getUTCHours() * 60 + nowIst.getUTCMinutes();
+    const toMins = (t) => {
+        const m = String(t || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+        return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : -1;
+    };
     db.all("SELECT key, value FROM settings WHERE key IN ('inst_daily_enabled', 'inst_daily_time', 'inst_daily_time_2')", [], async (err, rows) => {
         if (err || !rows) return;
         const map = {};
         rows.forEach(r => { map[r.key] = r.value; });
         if (map.inst_daily_enabled !== '1') return;
-        const t1 = (map.inst_daily_time || '').trim();
-        const t2 = (map.inst_daily_time_2 || '').trim();
-        if (hhmm !== t1 && hhmm !== t2) return;
-        const sentKey = `${isoDate}_${hhmm}`;
-        if (_dailySummarySentKeys.has(sentKey)) return;
-        _dailySummarySentKeys.add(sentKey);
-        await dispatchDailyInstructorSummary();
+        for (const t of [map.inst_daily_time, map.inst_daily_time_2]) {
+            const targetMins = toMins(t);
+            if (targetMins < 0) continue;
+            const diff = nowMins - targetMins;
+            if (diff >= 0 && diff <= 5) {
+                const sentKey = `${isoDate}_${t}`;
+                if (_dailySummarySentKeys.has(sentKey)) continue;
+                _dailySummarySentKeys.add(sentKey);
+                await dispatchDailyInstructorSummary();
+            }
+        }
     });
-}, 60 * 1000);
+}, 30 * 1000);
 
 app.get('/api/admin/instructor-reminder-settings', verifyToken, verifySuperAdmin, (req, res) => {
     db.all("SELECT key, value FROM settings WHERE key IN ('inst_reminder_enabled', 'inst_reminder_minutes', 'inst_reminder_template')", [], (err, rows) => {
