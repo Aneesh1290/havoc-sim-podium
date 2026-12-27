@@ -2725,6 +2725,48 @@ app.patch('/api/admin/instructors/:id/pilot-bookings', verifyToken, verifySuperA
     });
 });
 
+app.post('/api/admin/settings/test-whatsapp', verifyToken, async (req, res) => {
+    try {
+        const apiKey = process.env.INTERAKT_API_KEY;
+        if (!apiKey) return res.status(400).json({ error: 'INTERAKT_API_KEY not configured in .env' });
+        const template = String(req.body.template || '').trim();
+        const digits = String(req.body.phone || '').replace(/\D/g, '');
+        if (!template || digits.length < 10) {
+            return res.status(400).json({ error: 'Valid template and 10+ digit phone number required' });
+        }
+        const phoneNumber = digits.slice(-10);
+        const countryCode = digits.length > 10 ? `+${digits.slice(0, digits.length - 10)}` : '+91';
+
+        const sampleBodies = {
+            havoc_pilot_booking_alert: ['Test Pilot', '#PAID_PILOT_TEST', 'https://www.havocsim.in/pilot-booking-details?orderId=PAID_PILOT_TEST', 'Dec 28 (Mon)'],
+            havoc_instructor_reminder: ['Test Instructor', 'Test Customer', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM'],
+            havoc_instructor_summary: ['Dec 28 (Mon)', 'https://www.havocsim.in/instructor-summary'],
+            desk_checkin_otp: ['123456'],
+            havoc_upcoming_slot_alert: ['11:00AM-11:30AM', 'Dec 28 (Mon)', 'https://www.havocsim.in/admin-dashboard.html'],
+            havoc_payment_link: ['Test Customer', '₹500.00', 'https://www.havocsim.in/pay.html'],
+            booking_confirmation: ['Test Customer', '#TEST_001', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM']
+        };
+        const bodyValues = sampleBodies[template] || ['Test Value 1', 'Test Value 2'];
+
+        const resp = await fetch('https://api.interakt.ai/v1/public/message/', {
+            method: 'POST',
+            headers: { 'Authorization': `Basic ${apiKey.trim()}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                countryCode,
+                phoneNumber,
+                callbackData: `test_tpl_${template}`,
+                type: 'Template',
+                template: { name: template, languageCode: 'en', bodyValues }
+            })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) return res.status(resp.status).json({ error: data.message || 'Interakt API error', details: data });
+        res.json({ success: true, template, phone: `${countryCode}${phoneNumber}` });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'Failed to send test WhatsApp' });
+    }
+});
+
 app.post('/api/admin/settings/test-email', verifyToken, async (req, res) => {
     try {
         const to = String(req.body.to || 'havochobbysim@gmail.com').trim();
