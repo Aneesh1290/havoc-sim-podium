@@ -2738,7 +2738,7 @@ app.post('/api/admin/settings/test-whatsapp', verifyToken, async (req, res) => {
         const countryCode = digits.length > 10 ? `+${digits.slice(0, digits.length - 10)}` : '+91';
 
         const sampleBodies = {
-            simpodium_booking_confirmation: ['Test Customer', '#TEST_001', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM'],
+            simpodium_booking_confirmation: ['Test Customer', '#TEST_001', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM', '₹708.00'],
             havoc_pilot_booking_alert: ['Test Pilot', '#PAID_PILOT_TEST', 'https://www.havocsim.in/pilot-booking-details?orderId=PAID_PILOT_TEST', 'Dec 28 (Mon)'],
             havoc_instructor_reminder: ['Test Instructor', 'Test Customer', 'Race Sim F1', 'Dec 28 (Mon) 11:00AM-11:30AM'],
             havoc_daily_instructor_status_4v: ['Dec 28 (Mon)', '2 Active', 'https://www.havocsim.in/instructor-summary', 'Havoc Sim Podium'],
