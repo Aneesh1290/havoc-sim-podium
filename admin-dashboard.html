@@ -3594,6 +3594,12 @@
                 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--text-primary, #0f172a);">Bookings
             </h2>
             <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: nowrap;">
+                <button type="button" id="headerSyncDistrictBtn"
+                    onclick="syncDistrictNow()"
+                    title="Sync District Zomato booking emails"
+                    style="display: inline-flex; align-items: center; gap: 6px; padding: 0.42rem 0.9rem; border-radius: 9999px; border: 1px solid #7c3aed; background: #7c3aed; color: #ffffff; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                    Sync District
+                </button>
                 <button type="button" id="headerNewBookingBtn"
                     onclick="window.open('/book.html?month=' + (new Date().getMonth() + 1) + '&year=' + new Date().getFullYear(), '_blank')"
                     title="Create a new booking"
@@ -3748,6 +3754,10 @@
                                 style="background: transparent; border: 1px solid var(--border); color: #fff; padding: 0.3rem 1rem 0.3rem 2rem; border-radius: 20px; font-size: 0.8rem; width: 200px; font-family: 'Outfit';">
                         </div>
                     </div>
+                </div>
+                <div style="display: flex; gap: 0.5rem; padding: 0.75rem 1.5rem 0 1.5rem;">
+                    <button type="button" id="filterSourceAllBtn" onclick="setBookingsSourceFilter('all')" style="padding: 0.4rem 0.9rem; border-radius: 8px; border: 1px solid #e11d24; background: #e11d24; color: #fff; font-size: 0.82rem; font-weight: 700; cursor: pointer;">All Bookings</button>
+                    <button type="button" id="filterSourceDistrictBtn" onclick="setBookingsSourceFilter('district')" style="padding: 0.4rem 0.9rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 0.82rem; font-weight: 700; cursor: pointer;">District Zomato</button>
                 </div>
                 <table style="width: 100%; border-collapse: collapse;">
                     <thead>
@@ -4878,6 +4888,10 @@
                             </div>
                         </div>
                     </div>
+                </div>
+                <div style="display: flex; gap: 0.5rem; padding: 0.75rem 1.5rem 0 1.5rem;">
+                    <button type="button" id="filterSourceAllBtn" onclick="setBookingsSourceFilter('all')" style="padding: 0.4rem 0.9rem; border-radius: 8px; border: 1px solid #e11d24; background: #e11d24; color: #fff; font-size: 0.82rem; font-weight: 700; cursor: pointer;">All Bookings</button>
+                    <button type="button" id="filterSourceDistrictBtn" onclick="setBookingsSourceFilter('district')" style="padding: 0.4rem 0.9rem; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 0.82rem; font-weight: 700; cursor: pointer;">District Zomato</button>
                 </div>
                 <table style="width: 100%; border-collapse: collapse;">
                     <thead>
