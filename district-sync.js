@@ -319,7 +319,9 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
 
                 const data = parseDistrictEmailBody(textBody);
                 if (!data.bookingCode || !data.items.length || !data.bookingDate) {
-                    console.log(`[DistrictSync] Parse failed uid=${uid}: code="${data.bookingCode}" date="${data.bookingDate}" items=${data.items.length}`);
+                    const idx = textBody.toLowerCase().indexOf('items');
+                    const snippet = idx >= 0 ? textBody.slice(idx, idx + 250).replace(/\n/g, '\\n') : 'NO ITEMS';
+                    console.log(`[DistrictSync] Parse failed uid=${uid}: code="${data.bookingCode}" date="${data.bookingDate}" items=${data.items.length} snippet="${snippet}"`);
                     failed++;
                     await dbRun(
                         db,
