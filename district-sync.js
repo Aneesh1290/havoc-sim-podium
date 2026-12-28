@@ -23,18 +23,33 @@ function dbRun(db, sql, params = []) {
 }
 
 async function ensureDistrictTables(db) {
-    await dbRun(db, `
-        CREATE TABLE IF NOT EXISTS district_email_sync_log (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            message_id TEXT,
-            booking_code TEXT,
-            order_id TEXT,
-            subject TEXT,
-            status TEXT,
-            raw_error TEXT,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        )
-    `);
+    try {
+        await dbRun(db, `
+            CREATE TABLE IF NOT EXISTS district_email_sync_log (
+                id SERIAL PRIMARY KEY,
+                message_id TEXT,
+                booking_code TEXT,
+                order_id TEXT,
+                subject TEXT,
+                status TEXT,
+                raw_error TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        `);
+    } catch (e) {
+        await dbRun(db, `
+            CREATE TABLE IF NOT EXISTS district_email_sync_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                message_id TEXT,
+                booking_code TEXT,
+                order_id TEXT,
+                subject TEXT,
+                status TEXT,
+                raw_error TEXT,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        `);
+    }
 }
 
 function formatDistrictDate(rawDateStr) {
@@ -319,10 +334,10 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
 
                     await dbRun(
                         db,
-                        `INSERT OR IGNORE INTO simulator_slot_locks (item_name, booking_date, booking_time, order_id)
-                         VALUES (?, ?, ?, ?)`,
+                        `INSERT INTO simulator_slot_locks (item_name, booking_date, booking_time, order_id)
+                         VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`,
                         [mapped.itemName, data.bookingDate, data.bookingTime, rowOrderId]
-                    );
+                    ).catch(() => {});
 
                     createdBookings.push({
                         order_id: rowOrderId,
