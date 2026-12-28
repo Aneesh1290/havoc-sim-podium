@@ -149,13 +149,14 @@ function parseDistrictEmailBody(textBody) {
     const codeAboveItems = text.match(/\b([A-Z0-9]{5,10})\b\s*\n+\s*ITEMS/i);
     if (codeAboveItems) bookingCode = codeAboveItems[1].trim().toUpperCase();
 
-    // Parse ITEM | QUANTITY | AMOUNT rows
+    // Parse ITEM | QUANTITY | AMOUNT rows (supports pipe-separated, space/tab-separated, and multi-line cells)
     const items = [];
     const itemSectionMatch = text.match(/ITEMS[\s\S]*?(?=TOTAL|$)/i);
     if (itemSectionMatch) {
         const lines = itemSectionMatch[0].split('\n').map(l => l.trim()).filter(Boolean);
-        for (const line of lines) {
-            if (/^ITEM/i.test(line) || /^[-=]+$/.test(line)) continue;
+        const filtered = lines.filter(l => !/^(ITEMS|ITEM|QUANTITY|QTY|AMOUNT|[-=]+)$/i.test(l));
+        for (let i = 0; i < filtered.length; i++) {
+            const line = filtered[i];
             const pipeMatch = line.match(/^(.+?)\s*\|\s*(\d+)\s*\|\s*(?:Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)$/i);
             if (pipeMatch) {
                 items.push({
@@ -163,6 +164,25 @@ function parseDistrictEmailBody(textBody) {
                     qty: parseInt(pipeMatch[2], 10) || 1,
                     amount: parseFloat(pipeMatch[3].replace(/,/g, '')) || 0
                 });
+                continue;
+            }
+            const spaceMatch = line.match(/^(.+?)\s{2,}(\d+)\s{2,}(?:Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)$/i);
+            if (spaceMatch) {
+                items.push({
+                    rawName: spaceMatch[1].trim(),
+                    qty: parseInt(spaceMatch[2], 10) || 1,
+                    amount: parseFloat(spaceMatch[3].replace(/,/g, '')) || 0
+                });
+                continue;
+            }
+            // Multi-line: Line i = Item Name, Line i+1 = Qty (digits), Line i+2 = Amount
+            if (i + 2 < filtered.length && /^\d+$/.test(filtered[i + 1]) && /^(?:Rs\.?|₹)?\s*[\d,]+(?:\.\d{1,2})?$/i.test(filtered[i + 2])) {
+                items.push({
+                    rawName: line,
+                    qty: parseInt(filtered[i + 1], 10) || 1,
+                    amount: parseFloat(filtered[i + 2].replace(/[^\d.]/g, '')) || 0
+                });
+                i += 2;
             }
         }
     }
