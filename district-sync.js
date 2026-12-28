@@ -245,15 +245,25 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
                 ? allUids.slice(-50)
                 : (lastUid > 0 ? allUids.filter(u => u > lastUid) : allUids.slice(-50));
             console.log(`[DistrictSync] INBOX total=${allUids.length}, lastUid=${lastUid}, targetUids=${targetUids.length}, rescanRecent=${rescanRecent}`);
+            const envelopes = [];
             if (targetUids.length > 0) {
                 for await (const msg of client.fetch(targetUids.join(','), { uid: true, envelope: true }, { uid: true })) {
                     if (!rescanRecent && msg.uid <= lastUid) continue;
-                scanned++;
-                if (msg.uid > lastUid) lastUid = msg.uid;
+                    envelopes.push({
+                        uid: msg.uid,
+                        subject: msg.envelope?.subject || '',
+                        fromAddr: (msg.envelope?.from || []).map(f => f.address || '').join(' ').toLowerCase(),
+                        messageId: msg.envelope?.messageId || `uid_${msg.uid}`
+                    });
+                }
+            }
+            console.log(`[DistrictSync] Fetched ${envelopes.length} envelopes`);
 
-                const subject = msg.envelope?.subject || '';
-                const fromAddr = (msg.envelope?.from || []).map(f => f.address || '').join(' ').toLowerCase();
-                const messageId = msg.envelope?.messageId || `uid_${msg.uid}`;
+            for (const env of envelopes) {
+                const { uid, subject, fromAddr, messageId } = env;
+                const msg = { uid };
+                scanned++;
+                if (uid > lastUid) lastUid = uid;
                 const subjLower = subject.toLowerCase();
 
                 const looksLikeDistrict =
