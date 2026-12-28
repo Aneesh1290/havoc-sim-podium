@@ -205,7 +205,7 @@ function isStrictSimPodiumEmail(subject, text) {
 
 let _syncRunning = false;
 
-async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber }) {
+async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber, rescanRecent = false }) {
     const host = process.env.DISTRICT_IMAP_HOST || 'imap.gmail.com';
     const port = parseInt(process.env.DISTRICT_IMAP_PORT || '993', 10);
     const user = process.env.DISTRICT_IMAP_USER;
@@ -240,9 +240,10 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
         await client.connect();
         const lock = await client.getMailboxLock('INBOX');
         try {
-            const searchRange = lastUid > 0 ? `${lastUid + 1}:*` : '1:*';
+            const startUid = rescanRecent && lastUid > 50 ? lastUid - 50 : (lastUid > 0 ? lastUid + 1 : 1);
+            const searchRange = `${startUid}:*`;
             for await (const msg of client.fetch(searchRange, { uid: true, envelope: true })) {
-                if (msg.uid <= lastUid) continue;
+                if (!rescanRecent && msg.uid <= lastUid) continue;
                 scanned++;
                 if (msg.uid > lastUid) lastUid = msg.uid;
 

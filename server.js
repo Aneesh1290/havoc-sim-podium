@@ -2756,7 +2756,7 @@ app.patch('/api/admin/instructors/:id/pilot-bookings', verifyToken, verifySuperA
 });
 
 app.post('/api/admin/district/sync', verifyToken, async (req, res) => {
-    const result = await syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber });
+    const result = await syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber, rescanRecent: true });
     res.json(result);
 });
 
