@@ -175,6 +175,15 @@ function parseDistrictEmailBody(textBody) {
                 });
                 continue;
             }
+            const qtyXMatch = line.match(/^(\d+)\s*[×x]\s*(.+)$/i);
+            if (qtyXMatch) {
+                items.push({
+                    rawName: qtyXMatch[2].trim(),
+                    qty: parseInt(qtyXMatch[1], 10) || 1,
+                    amount: 0
+                });
+                continue;
+            }
             // Multi-line: Line i = Item Name, Line i+1 = Qty (digits), Line i+2 = Amount
             if (i + 2 < filtered.length && /^\d+$/.test(filtered[i + 1]) && /^(?:Rs\.?|₹)?\s*[\d,]+(?:\.\d{1,2})?$/i.test(filtered[i + 2])) {
                 items.push({
