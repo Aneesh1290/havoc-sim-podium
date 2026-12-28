@@ -2755,6 +2755,13 @@ app.patch('/api/admin/instructors/:id/pilot-bookings', verifyToken, verifySuperA
     });
 });
 
+app.get('/api/admin/district/logs', verifyToken, (req, res) => {
+    db.all("SELECT * FROM district_email_sync_log ORDER BY id DESC LIMIT 20", [], (err, rows) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ logs: rows || [] });
+    });
+});
+
 app.post('/api/admin/district/sync', verifyToken, async (req, res) => {
     const result = await syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber, rescanRecent: true });
     res.json(result);

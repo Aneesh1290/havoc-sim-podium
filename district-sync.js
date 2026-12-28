@@ -244,6 +244,7 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
             const targetUids = rescanRecent
                 ? allUids.slice(-50)
                 : (lastUid > 0 ? allUids.filter(u => u > lastUid) : allUids.slice(-50));
+            console.log(`[DistrictSync] INBOX total=${allUids.length}, lastUid=${lastUid}, targetUids=${targetUids.length}, rescanRecent=${rescanRecent}`);
             if (targetUids.length > 0) {
                 for await (const msg of client.fetch(targetUids, { uid: true, envelope: true }, { uid: true })) {
                     if (!rescanRecent && msg.uid <= lastUid) continue;
