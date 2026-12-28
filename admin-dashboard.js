@@ -6507,6 +6507,12 @@ window.renderDeskVerifiedBookings = function() {
                         </div>
                         ${deskVipCouponBadge}
                         ${deskRemarkBadge}
+                        ${(() => {
+                            const dzRef = (orderSlots || []).map(s => s.payment_ref || '').find(r => r.toUpperCase().startsWith('DISTRICT ZOMATO:'));
+                            if (!dzRef) return '';
+                            const code = dzRef.split(':')[1]?.trim() || '';
+                            return `<span class="animate-pulse" style="font-size: 0.75rem; font-weight: 800; background: #f3e8ff; color: #6b21a8; border: 2px solid #9333ea; padding: 3px 9px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">DISTRICT ZOMATO CODE: ${escapeHtml(code)}</span>`;
+                        })()}
                     </div>
                     <div>
                         ${orderBadgeHtml}
@@ -10636,6 +10642,44 @@ window.restoreAllNoShowsAndProceed = async function() {
     } catch (e) {
         alert('Error restoring No-Show sessions.');
         if (btn) { btn.disabled = false; btn.textContent = '✓ Allow All Check-In'; }
+    }
+};
+
+window.syncDistrictNow = async function() {
+    const btn = document.getElementById('headerSyncDistrictBtn');
+    const orig = btn ? btn.innerHTML : 'Sync District';
+    if (btn) { btn.innerHTML = 'Syncing...'; btn.disabled = true; }
+    try {
+        const res = await fetchAuth('/api/admin/district/sync', { method: 'POST' });
+        const d = await res.json();
+        alert(`District Sync: scanned ${d.scanned || 0} / imported ${d.imported || 0} / skipped ${d.skipped || 0} / failed ${d.failed || 0}${d.error ? ' (' + d.error + ')' : ''}`);
+        if (typeof loadBookings === 'function') loadBookings();
+    } catch (e) {
+        alert('District sync failed');
+    } finally {
+        if (btn) { btn.innerHTML = orig; btn.disabled = false; }
+    }
+};
+
+window._bookingsSourceFilter = 'all';
+window.setBookingsSourceFilter = function(src) {
+    window._bookingsSourceFilter = src;
+    const allBtn = document.getElementById('filterSourceAllBtn');
+    const dzBtn = document.getElementById('filterSourceDistrictBtn');
+    if (allBtn && dzBtn) {
+        if (src === 'district') {
+            dzBtn.style.background = '#7c3aed'; dzBtn.style.color = '#fff'; dzBtn.style.borderColor = '#7c3aed';
+            allBtn.style.background = 'var(--input-bg)'; allBtn.style.color = 'var(--text)'; allBtn.style.borderColor = 'var(--border)';
+        } else {
+            allBtn.style.background = '#e11d24'; allBtn.style.color = '#fff'; allBtn.style.borderColor = '#e11d24';
+            dzBtn.style.background = 'var(--input-bg)'; dzBtn.style.color = 'var(--text)'; dzBtn.style.borderColor = 'var(--border)';
+        }
+    }
+    if (typeof renderBookingsTable === 'function' && window._allBookingsCache) {
+        const list = src === 'district'
+            ? window._allBookingsCache.filter(b => String(b.tags || '').includes('District Zomato') || String(b.payment_ref || '').startsWith('DISTRICT ZOMATO:'))
+            : window._allBookingsCache;
+        renderBookingsTable(list);
     }
 };
 

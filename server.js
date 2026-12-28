@@ -13,6 +13,7 @@ const speakeasy = require('speakeasy');
 const qrcode = require('qrcode');
 const db = require('./database');
 const { sendConfirmationEmail, sendBulkEmail, sendInstructorEmail } = require('./mailer');
+const { syncDistrictEmails, ensureDistrictTables } = require('./district-sync');
 const multer = require('multer');
 const fs = require('fs');
 const { SdkClient } = require('@icici/http-core');
@@ -2753,6 +2754,24 @@ app.patch('/api/admin/instructors/:id/pilot-bookings', verifyToken, verifySuperA
         res.json({ success: true, can_view_pilot_bookings: val });
     });
 });
+
+app.post('/api/admin/district/sync', verifyToken, async (req, res) => {
+    const result = await syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber });
+    res.json(result);
+});
+
+app.get('/api/cron/district-sync', async (req, res) => {
+    const result = await syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber });
+    res.json(result);
+});
+
+if (process.env.DISTRICT_IMAP_USER && process.env.DISTRICT_IMAP_PASS) {
+    ensureDistrictTables(db).catch(() => {});
+    const intervalMs = Math.max(30000, parseInt(process.env.DISTRICT_SYNC_INTERVAL_MS || '60000', 10) || 60000);
+    setInterval(() => {
+        syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber }).catch(() => {});
+    }, intervalMs);
+}
 
 app.post('/api/admin/settings/test-whatsapp', verifyToken, async (req, res) => {
     try {

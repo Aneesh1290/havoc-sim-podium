@@ -1,0 +1,372 @@
+const { ImapFlow } = require('imapflow');
+const { simpleParser } = require('mailparser');
+
+function dbGet(db, sql, params = []) {
+    return new Promise((resolve, reject) => {
+        db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row)));
+    });
+}
+
+function dbAll(db, sql, params = []) {
+    return new Promise((resolve, reject) => {
+        db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows || [])));
+    });
+}
+
+function dbRun(db, sql, params = []) {
+    return new Promise((resolve, reject) => {
+        db.run(sql, params, function (err) {
+            if (err) return reject(err);
+            resolve({ lastID: this.lastID, changes: this.changes });
+        });
+    });
+}
+
+async function ensureDistrictTables(db) {
+    await dbRun(db, `
+        CREATE TABLE IF NOT EXISTS district_email_sync_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            message_id TEXT,
+            booking_code TEXT,
+            order_id TEXT,
+            subject TEXT,
+            status TEXT,
+            raw_error TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+}
+
+function formatDistrictDate(rawDateStr) {
+    const clean = String(rawDateStr || '').split('|')[0].trim();
+    const year = new Date().getFullYear();
+    const parsed = new Date(`${clean} ${year}`);
+    if (isNaN(parsed.getTime())) return clean;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return `${months[parsed.getMonth()]} ${parsed.getDate()} (${days[parsed.getDay()]})`;
+}
+
+function formatDistrictTimeSlot(rawDateStr) {
+    const parts = String(rawDateStr || '').split('|');
+    const timePart = (parts[1] || '').trim();
+    const m = timePart.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+    if (!m) return timePart || '11:00AM-11:30AM';
+    let h = parseInt(m[1], 10);
+    const min = parseInt(m[2] || '0', 10);
+    const mer = m[3].toUpperCase();
+    let start24 = h;
+    if (mer === 'PM' && h !== 12) start24 += 12;
+    if (mer === 'AM' && h === 12) start24 = 0;
+
+    const endTotalMins = start24 * 60 + min + 30;
+    const endH24 = Math.floor(endTotalMins / 60) % 24;
+    const endMin = endTotalMins % 60;
+
+    const fmt = (h24, mVal) => {
+        const suffix = h24 >= 12 ? 'PM' : 'AM';
+        const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+        return mVal === 0 ? `${h12}${suffix}` : `${h12}:${String(mVal).padStart(2, '0')}${suffix}`;
+    };
+    return `${fmt(start24, min)}-${fmt(endH24, endMin)}`;
+}
+
+async function mapDistrictSimulator(db, rawItemName, bookingDate, bookingTime) {
+    const raw = String(rawItemName || '').trim();
+    const lower = raw.toLowerCase();
+
+    // Most specific match FIRST
+    if (lower === 'flight sim pro (airbus edition)' || lower.includes('airbus')) {
+        return { itemName: 'Flight Sim Pro (Airbus Edition)', players: 1, defaultPrice: 1770, unknown: false };
+    }
+    if (lower === 'flight sim pro (boeing edition)' || lower.includes('boeing')) {
+        return { itemName: 'Flight Sim Pro (Boeing Edition)', players: 1, defaultPrice: 1770, unknown: false };
+    }
+    if (lower === 'rc flying sim' || lower.includes('rc flying')) {
+        return { itemName: 'RC Flying Sim', players: 1, defaultPrice: 354, unknown: false };
+    }
+    if (lower === 'race sim f1' || lower.includes('race sim f1')) {
+        return { itemName: 'Race Sim F1', players: 1, defaultPrice: 708, unknown: false };
+    }
+    if (lower === 'race sim gt' || lower.includes('race sim gt')) {
+        return { itemName: 'Race Sim GT', players: 1, defaultPrice: 590, unknown: false };
+    }
+    if (lower === 'race sim beginner' || lower.includes('race sim beginner')) {
+        return { itemName: 'Race Sim Beginner', players: 1, defaultPrice: 354, unknown: false };
+    }
+    if (lower === 'race sim jr & playstation ps5' || lower.includes('race sim jr')) {
+        return { itemName: 'Race Sim Jr & PlayStation PS5', players: 1, defaultPrice: 708, unknown: false };
+    }
+    if (lower.includes('ps5') || lower.includes('playstation')) {
+        const isTwoPlayers = lower.includes('2 player') || lower.includes('2 players');
+        const players = isTwoPlayers ? 2 : 1;
+        const defaultPrice = isTwoPlayers ? 708 : 472;
+
+        // Check available PS5 station (Station One / Station Two)
+        const candidates = ['PlayStation PS5 (Station One)', 'PlayStation PS5 (Station Two)', 'PlayStation PS5'];
+        for (const cand of candidates) {
+            const existing = await dbGet(
+                db,
+                "SELECT id FROM bookings WHERE item_name = ? AND booking_date = ? AND booking_time = ? AND status IN ('PAID', 'ATTENDED', 'CASH', 'PENDING')",
+                [cand, bookingDate, bookingTime]
+            );
+            if (!existing) {
+                return { itemName: cand, players, defaultPrice, unknown: false };
+            }
+        }
+        return { itemName: 'PlayStation PS5 (Station One)', players, defaultPrice, unknown: false };
+    }
+
+    return { itemName: raw, players: 1, defaultPrice: 0, unknown: true };
+}
+
+function parseDistrictEmailBody(textBody) {
+    const text = String(textBody || '').replace(/\r\n/g, '\n');
+
+    const nameMatch = text.match(/Name\s*[:\-]\s*(.+)/i);
+    const emailMatch = text.match(/Email\s*[:\-]\s*([^\s\n]+@[^\s\n]+)/i);
+    const phoneMatch = text.match(/Phone\s*[:\-]\s*([+\d\s\-()]{8,20})/i);
+    const dateMatch = text.match(/DATE\s*[:\-]?\s*\n?\s*([A-Za-z]+\s+\d{1,2}\s*\|\s*\d{1,2}(?::\d{2})?\s*(?:AM|PM))/i);
+    const totalMatch = text.match(/TOTAL\s*[:\-]?\s*(?:Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+
+    // Alphanumeric short booking code right above ITEMS
+    let bookingCode = '';
+    const codeAboveItems = text.match(/\b([A-Z0-9]{5,10})\b\s*\n+\s*ITEMS/i);
+    if (codeAboveItems) bookingCode = codeAboveItems[1].trim().toUpperCase();
+
+    // Parse ITEM | QUANTITY | AMOUNT rows
+    const items = [];
+    const itemSectionMatch = text.match(/ITEMS[\s\S]*?(?=TOTAL|$)/i);
+    if (itemSectionMatch) {
+        const lines = itemSectionMatch[0].split('\n').map(l => l.trim()).filter(Boolean);
+        for (const line of lines) {
+            if (/^ITEM/i.test(line) || /^[-=]+$/.test(line)) continue;
+            const pipeMatch = line.match(/^(.+?)\s*\|\s*(\d+)\s*\|\s*(?:Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)$/i);
+            if (pipeMatch) {
+                items.push({
+                    rawName: pipeMatch[1].trim(),
+                    qty: parseInt(pipeMatch[2], 10) || 1,
+                    amount: parseFloat(pipeMatch[3].replace(/,/g, '')) || 0
+                });
+            }
+        }
+    }
+
+    const phoneDigits = phoneMatch ? phoneMatch[1].replace(/\D/g, '') : '';
+    const phone10 = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : '';
+
+    return {
+        name: nameMatch ? nameMatch[1].trim() : 'District Guest',
+        email: emailMatch ? emailMatch[1].trim() : '',
+        phone: phone10 ? `+91${phone10}` : '',
+        rawDate: dateMatch ? dateMatch[1].trim() : '',
+        bookingDate: dateMatch ? formatDistrictDate(dateMatch[1]) : '',
+        bookingTime: dateMatch ? formatDistrictTimeSlot(dateMatch[1]) : '',
+        total: totalMatch ? parseFloat(totalMatch[1].replace(/,/g, '')) : 0,
+        bookingCode,
+        items
+    };
+}
+
+function isStrictSimPodiumEmail(subject, text) {
+    const combined = `${subject || ''}\n${text || ''}`.toLowerCase();
+    const isPurchase = combined.includes('new purchase') || combined.includes('your purchases are below');
+    if (!isPurchase) return { match: false, ignoreSilently: true };
+
+    const isSimPodium =
+        combined.includes('sim podium') ||
+        combined.includes('racing & flight simulators') ||
+        combined.includes('flight simulators');
+
+    const isFunZone =
+        combined.includes('funzone') ||
+        combined.includes('fun zone') ||
+        combined.includes('miniature world');
+
+    if (isFunZone && !isSimPodium) return { match: false, ignoreSilently: true };
+    if (!isSimPodium) return { match: false, ignoreSilently: true };
+    return { match: true, ignoreSilently: false };
+}
+
+let _syncRunning = false;
+
+async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber }) {
+    const host = process.env.DISTRICT_IMAP_HOST || 'imap.gmail.com';
+    const port = parseInt(process.env.DISTRICT_IMAP_PORT || '993', 10);
+    const user = process.env.DISTRICT_IMAP_USER;
+    const pass = process.env.DISTRICT_IMAP_PASS;
+
+    if (!user || !pass) {
+        return { scanned: 0, imported: 0, skipped: 0, failed: 0, message: 'DISTRICT_IMAP_USER / DISTRICT_IMAP_PASS not configured' };
+    }
+    if (_syncRunning) {
+        return { scanned: 0, imported: 0, skipped: 0, failed: 0, message: 'Sync already in progress' };
+    }
+
+    _syncRunning = true;
+    let scanned = 0;
+    let imported = 0;
+    let skipped = 0;
+    let failed = 0;
+
+    const client = new ImapFlow({
+        host,
+        port,
+        secure: port === 993,
+        auth: { user, pass },
+        logger: false
+    });
+
+    try {
+        await ensureDistrictTables(db);
+        const uidRow = await dbGet(db, "SELECT value FROM settings WHERE key = 'district_imap_last_uid'");
+        let lastUid = uidRow ? parseInt(uidRow.value, 10) || 0 : 0;
+
+        await client.connect();
+        const lock = await client.getMailboxLock('INBOX');
+        try {
+            const searchRange = lastUid > 0 ? `${lastUid + 1}:*` : '1:*';
+            for await (const msg of client.fetch(searchRange, { uid: true, envelope: true })) {
+                if (msg.uid <= lastUid) continue;
+                scanned++;
+                if (msg.uid > lastUid) lastUid = msg.uid;
+
+                const subject = msg.envelope?.subject || '';
+                const fromAddr = (msg.envelope?.from || []).map(f => f.address || '').join(' ').toLowerCase();
+                const messageId = msg.envelope?.messageId || `uid_${msg.uid}`;
+                const subjLower = subject.toLowerCase();
+
+                const looksLikeDistrict =
+                    fromAddr.includes('district.in') ||
+                    subjLower.includes('district') ||
+                    subjLower.includes('new purchase') ||
+                    subjLower.includes('sim podium');
+
+                if (!looksLikeDistrict) {
+                    skipped++;
+                    continue;
+                }
+
+                // Check message_id deduplication before downloading full body
+                const dupMsg = await dbGet(db, "SELECT id FROM district_email_sync_log WHERE message_id = ?", [messageId]);
+                if (dupMsg) {
+                    skipped++;
+                    continue;
+                }
+
+                // Download full source once
+                const full = await client.fetchOne(msg.uid, { source: true }, { uid: true });
+                const parsed = await simpleParser(full.source);
+                const textBody = parsed.text || parsed.html || '';
+
+                const filterCheck = isStrictSimPodiumEmail(subject, textBody);
+                if (!filterCheck.match) {
+                    skipped++;
+                    continue;
+                }
+
+                const data = parseDistrictEmailBody(textBody);
+                if (!data.bookingCode || !data.items.length || !data.bookingDate) {
+                    failed++;
+                    await dbRun(
+                        db,
+                        "INSERT INTO district_email_sync_log (message_id, booking_code, subject, status, raw_error) VALUES (?, ?, ?, 'failed', ?)",
+                        [messageId, data.bookingCode || '', subject, 'Could not parse booking code, date, or items']
+                    );
+                    continue;
+                }
+
+                const paymentRef = `DISTRICT ZOMATO: ${data.bookingCode}`;
+                const dupCode = await dbGet(
+                    db,
+                    "SELECT id FROM bookings WHERE payment_ref = ? OR order_id LIKE ?",
+                    [paymentRef, `%${data.bookingCode}%`]
+                );
+                const dupLog = await dbGet(
+                    db,
+                    "SELECT id FROM district_email_sync_log WHERE booking_code = ? AND status = 'imported'",
+                    [data.bookingCode]
+                );
+                if (dupCode || dupLog) {
+                    skipped++;
+                    await dbRun(
+                        db,
+                        "INSERT INTO district_email_sync_log (message_id, booking_code, subject, status) VALUES (?, ?, ?, 'duplicate')",
+                        [messageId, data.bookingCode, subject]
+                    );
+                    continue;
+                }
+
+                const orderNo = await getNextOrderNumber();
+                const baseOrderId = `PAID_DZ_${orderNo}`;
+                const createdBookings = [];
+
+                for (let idx = 0; idx < data.items.length; idx++) {
+                    const it = data.items[idx];
+                    const mapped = await mapDistrictSimulator(db, it.rawName, data.bookingDate, data.bookingTime);
+                    const rowOrderId = data.items.length > 1 ? `${baseOrderId}_${idx + 1}` : baseOrderId;
+                    const itemPrice = it.amount > 0 ? it.amount : mapped.defaultPrice;
+                    const tags = mapped.unknown
+                        ? `[District Zomato] [Verify item: ${it.rawName}]`
+                        : `[District Zomato]`;
+
+                    await dbRun(
+                        db,
+                        `INSERT INTO bookings (order_id, name, email, phone, item_name, price, booking_date, booking_time, status, players, payment_ref, applied_coupon, tags)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PAID', ?, ?, NULL, ?)`,
+                        [rowOrderId, data.name, data.email, data.phone, mapped.itemName, itemPrice, data.bookingDate, data.bookingTime, mapped.players, paymentRef, tags]
+                    );
+
+                    await dbRun(
+                        db,
+                        `INSERT OR IGNORE INTO simulator_slot_locks (item_name, booking_date, booking_time, order_id)
+                         VALUES (?, ?, ?, ?)`,
+                        [mapped.itemName, data.bookingDate, data.bookingTime, rowOrderId]
+                    );
+
+                    createdBookings.push({
+                        order_id: rowOrderId,
+                        name: data.name,
+                        email: data.email,
+                        phone: data.phone,
+                        item_name: mapped.itemName,
+                        booking_date: data.bookingDate,
+                        booking_time: data.bookingTime,
+                        players: mapped.players,
+                        price: itemPrice
+                    });
+                }
+
+                await dbRun(
+                    db,
+                    "INSERT INTO district_email_sync_log (message_id, booking_code, order_id, subject, status) VALUES (?, ?, ?, ?, 'imported')",
+                    [messageId, data.bookingCode, baseOrderId, subject]
+                );
+
+                if (sendConfirmationEmail && data.email) {
+                    sendConfirmationEmail(createdBookings).catch(() => {});
+                }
+
+                imported++;
+            }
+
+            await dbRun(
+                db,
+                "INSERT INTO settings (key, value) VALUES ('district_imap_last_uid', ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+                [String(lastUid)]
+            );
+        } finally {
+            lock.release();
+        }
+        await client.logout();
+    } catch (err) {
+        console.error('[DistrictSync] Error:', err.message);
+        return { scanned, imported, skipped, failed: failed + 1, error: err.message };
+    } finally {
+        _syncRunning = false;
+    }
+
+    return { scanned, imported, skipped, failed };
+}
+
+module.exports = { syncDistrictEmails, ensureDistrictTables };
