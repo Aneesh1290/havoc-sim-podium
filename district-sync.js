@@ -278,8 +278,8 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
                     continue;
                 }
 
-                // Check message_id deduplication before downloading full body
-                const dupMsg = await dbGet(db, "SELECT id FROM district_email_sync_log WHERE message_id = ?", [messageId]);
+                // Check message_id deduplication before downloading full body (only skip if already imported)
+                const dupMsg = await dbGet(db, "SELECT id FROM district_email_sync_log WHERE message_id = ? AND status = 'imported'", [messageId]);
                 if (dupMsg) {
                     skipped++;
                     continue;
