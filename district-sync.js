@@ -299,6 +299,7 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
 
                 const data = parseDistrictEmailBody(textBody);
                 if (!data.bookingCode || !data.items.length || !data.bookingDate) {
+                    console.log(`[DistrictSync] Parse failed uid=${uid}: code="${data.bookingCode}" date="${data.bookingDate}" items=${data.items.length}`);
                     failed++;
                     await dbRun(
                         db,
@@ -379,6 +380,7 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
                     sendConfirmationEmail(createdBookings).catch(() => {});
                 }
 
+                console.log(`[DistrictSync] Imported uid=${uid} -> ${baseOrderId} (${data.bookingCode})`);
                 imported++;
             }
 
