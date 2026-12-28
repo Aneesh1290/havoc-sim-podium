@@ -380,7 +380,6 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
                 }
 
                 imported++;
-                }
             }
 
             await dbRun(
