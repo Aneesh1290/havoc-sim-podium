@@ -240,10 +240,13 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
         await client.connect();
         const lock = await client.getMailboxLock('INBOX');
         try {
-            const startUid = rescanRecent && lastUid > 50 ? lastUid - 50 : (lastUid > 0 ? lastUid + 1 : 1);
-            const searchRange = `${startUid}:*`;
-            for await (const msg of client.fetch(searchRange, { uid: true, envelope: true }, { uid: true })) {
-                if (!rescanRecent && msg.uid <= lastUid) continue;
+            const allUids = await client.search({ all: true }, { uid: true });
+            const targetUids = rescanRecent
+                ? allUids.slice(-50)
+                : (lastUid > 0 ? allUids.filter(u => u > lastUid) : allUids.slice(-50));
+            if (targetUids.length > 0) {
+                for await (const msg of client.fetch(targetUids, { uid: true, envelope: true }, { uid: true })) {
+                    if (!rescanRecent && msg.uid <= lastUid) continue;
                 scanned++;
                 if (msg.uid > lastUid) lastUid = msg.uid;
 
