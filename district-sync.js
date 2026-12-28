@@ -263,6 +263,7 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
                     subjLower.includes('sim podium');
 
                 if (!looksLikeDistrict) {
+                    console.log(`[DistrictSync] Skip uid=${msg.uid} (not District): subj="${subject}" from="${fromAddr}"`);
                     skipped++;
                     continue;
                 }
@@ -281,6 +282,7 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
 
                 const filterCheck = isStrictSimPodiumEmail(subject, textBody);
                 if (!filterCheck.match) {
+                    console.log(`[DistrictSync] Skip uid=${msg.uid} (strict filter): subj="${subject}"`);
                     skipped++;
                     continue;
                 }
