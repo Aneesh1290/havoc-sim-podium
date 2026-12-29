@@ -2774,7 +2774,7 @@ app.get('/api/cron/district-sync', async (req, res) => {
 
 if (process.env.DISTRICT_IMAP_USER && process.env.DISTRICT_IMAP_PASS) {
     ensureDistrictTables(db).catch(() => {});
-    const intervalMs = Math.max(30000, parseInt(process.env.DISTRICT_SYNC_INTERVAL_MS || '60000', 10) || 60000);
+    const intervalMs = Math.max(30000, parseInt(process.env.DISTRICT_SYNC_INTERVAL_MS || '30000', 10) || 30000);
     setInterval(() => {
         syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber }).catch(() => {});
     }, intervalMs);
