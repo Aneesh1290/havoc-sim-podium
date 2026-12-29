@@ -346,12 +346,7 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
                     "SELECT id FROM bookings WHERE payment_ref = ? OR order_id LIKE ?",
                     [paymentRef, `%${data.bookingCode}%`]
                 );
-                const dupLog = await dbGet(
-                    db,
-                    "SELECT id FROM district_email_sync_log WHERE booking_code = ? AND status = 'imported'",
-                    [data.bookingCode]
-                );
-                if (dupCode || dupLog) {
+                if (dupCode) {
                     skipped++;
                     await dbRun(
                         db,
