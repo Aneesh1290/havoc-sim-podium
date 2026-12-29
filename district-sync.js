@@ -362,7 +362,7 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
                 }
 
                 const orderNo = await getNextOrderNumber();
-                const baseOrderId = `PAID_DZ_${orderNo}`;
+                const baseOrderId = `PAID_SP_${orderNo}`;
                 const createdBookings = [];
 
                 for (let idx = 0; idx < data.items.length; idx++) {
