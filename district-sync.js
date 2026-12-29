@@ -138,9 +138,9 @@ async function mapDistrictSimulator(db, rawItemName, bookingDate, bookingTime) {
 function parseDistrictEmailBody(textBody) {
     const text = String(textBody || '').replace(/\r\n/g, '\n');
 
-    const nameMatch = text.match(/Name\s*[:\-]\s*(.+)/i);
-    const emailMatch = text.match(/Email\s*[:\-]\s*([^\s\n]+@[^\s\n]+)/i);
-    const phoneMatch = text.match(/Phone\s*[:\-]\s*([+\d\s\-()]{8,20})/i);
+    const nameMatch = text.match(/(?:^|\n)\s*Name\s*[:\-]?\s*\n?\s*([^\n]+)/i);
+    const emailMatch = text.match(/(?:^|\n)\s*Email\s*[:\-]?\s*\n?\s*([^\s\n]+@[^\s\n]+)/i);
+    const phoneMatch = text.match(/(?:^|\n)\s*Phone\s*[:\-]?\s*\n?\s*([+\d\s\-()]{8,20})/i);
     const dateMatch = text.match(/DATE\s*[:\-]?\s*\n?\s*([A-Za-z]+\s+\d{1,2}\s*\|\s*\d{1,2}(?::\d{2})?\s*(?:AM|PM))/i);
     const totalMatch = text.match(/TOTAL\s*[:\-]?\s*(?:Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
 
