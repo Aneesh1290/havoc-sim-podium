@@ -485,6 +485,18 @@ function renderBookings(bookingsToRender) {
             <td style="font-weight: 500; font-size: 0.85rem; color: var(--muted); white-space: nowrap;">
                 <div>#${String(b.order_id || '').replace(/^#+/, '')}</div>
                 ${(() => {
+                    const isDz = String(b.tags || '').includes('District Zomato') || String(b.payment_ref || '').toUpperCase().startsWith('DISTRICT ZOMATO:') || (b.items || []).some(it => String(it.tags || '').includes('District Zomato') || String(it.payment_ref || '').toUpperCase().startsWith('DISTRICT ZOMATO:'));
+                    if (!isDz) return '';
+                    const refStr = String(b.payment_ref || (b.items || []).map(it => it.payment_ref || '').find(r => r.toUpperCase().startsWith('DISTRICT ZOMATO:')) || '');
+                    const dzCode = refStr.includes(':') ? refStr.split(':')[1].trim() : '';
+                    return `
+                        <div style="margin-top: 4px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start;">
+                            <span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; letter-spacing: 0.5px; background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe;">DISTRICT ZOMATO</span>
+                            ${dzCode ? `<span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; font-family: monospace; background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe;">${escapeHtml(dzCode)}</span>` : ''}
+                        </div>
+                    `;
+                })()}
+                ${(() => {
                     const maxReschedule = Math.max(0, ...b.items.map(it => parseInt(it.reschedule_count, 10) || 0));
                     if (maxReschedule > 0) {
                         return `
@@ -10458,20 +10470,6 @@ window.deleteAllPendingPaymentLinks = async function() {
         if (res.ok) {
             if (typeof window.loadPaymentLinksPageHistory === 'function') window.loadPaymentLinksPageHistory();
         } else {
-            alert('Failed to delete pending payment links.');
-        }
-    } catch (e) {
-        alert('Network error deleting pending payment links.');
-    }
-};
-
-async function loadForgotPwSettings() {
-    try {
-        const res = await fetchAuth('/api/admin/forgot-password-settings');
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.phones?.[0] && document.getElementById('fpPhone1')) document.getElementById('fpPhone1').value = data.phones[0];
-        if (data.phones?.[1] && document.getElementById('fpPhone2')) document.getElementById('fpPhone2').value = data.phones[1];
         if (data.emails?.[0] && document.getElementById('fpEmail1')) document.getElementById('fpEmail1').value = data.emails[0];
         if (data.emails?.[1] && document.getElementById('fpEmail2')) document.getElementById('fpEmail2').value = data.emails[1];
     } catch (e) {}
@@ -10675,11 +10673,15 @@ window.setBookingsSourceFilter = function(src) {
             dzBtn.style.background = 'var(--input-bg)'; dzBtn.style.color = 'var(--text)'; dzBtn.style.borderColor = 'var(--border)';
         }
     }
-    if (typeof renderBookingsTable === 'function' && window._allBookingsCache) {
+    if (typeof renderBookings === 'function' && Array.isArray(window.allBookings)) {
         const list = src === 'district'
-            ? window._allBookingsCache.filter(b => String(b.tags || '').includes('District Zomato') || String(b.payment_ref || '').startsWith('DISTRICT ZOMATO:'))
-            : window._allBookingsCache;
-        renderBookingsTable(list);
+            ? window.allBookings.filter(b =>
+                String(b.tags || '').includes('District Zomato') ||
+                String(b.payment_ref || '').toUpperCase().startsWith('DISTRICT ZOMATO:') ||
+                (b.items || []).some(it => String(it.tags || '').includes('District Zomato') || String(it.payment_ref || '').toUpperCase().startsWith('DISTRICT ZOMATO:'))
+            )
+            : window.allBookings;
+        renderBookings(list);
     }
 };
 
