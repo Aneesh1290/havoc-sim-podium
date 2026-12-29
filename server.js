@@ -3847,8 +3847,10 @@ app.delete('/api/admin/bookings/:order_id', verifyToken, checkPermission('delete
     db.all(`SELECT id, order_id, status FROM bookings WHERE ${sqlCondition}`, matchConditions, (cErr, existingRows) => {
         if (cErr) return res.status(500).json({ error: 'Database error checking booking status' });
         const hasProtected = (existingRows || []).some(r =>
-            ['PAID', 'ATTENDED', 'CASH', 'REFUNDED'].includes((r.status || '').toUpperCase()) ||
-            String(r.order_id || '').toUpperCase().startsWith('PAID_')
+            !String(r.order_id || '').toUpperCase().startsWith('PAID_DZ_') && (
+                ['PAID', 'ATTENDED', 'CASH', 'REFUNDED'].includes((r.status || '').toUpperCase()) ||
+                String(r.order_id || '').toUpperCase().startsWith('PAID_')
+            )
         );
         if (hasProtected) {
             return res.status(403).json({ error: 'Paid or refunded orders cannot be deleted. Payment history is preserved.' });
