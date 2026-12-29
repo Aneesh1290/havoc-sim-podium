@@ -10437,39 +10437,6 @@ window.refundPaymentLink = async function(linkId, amount, txnId) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' }
         });
-        const data = await res.json();
-        if (res.ok && data.success) {
-            alert(data.message || 'Refund processed successfully!');
-            if (typeof window.loadPaymentLinksPageHistory === 'function') window.loadPaymentLinksPageHistory();
-        } else {
-            alert(data.error || 'Refund failed.');
-        }
-    } catch (e) {
-        alert('Network error processing refund.');
-    }
-};
-
-window.deletePaymentLink = async function(linkId) {
-    if (!confirm(`Delete pending payment link #${linkId}?`)) return;
-    try {
-        const res = await fetchAuth(`/api/admin/payment-links/${encodeURIComponent(linkId)}`, { method: 'DELETE' });
-        if (res.ok) {
-            if (typeof window.loadPaymentLinksPageHistory === 'function') window.loadPaymentLinksPageHistory();
-        } else {
-            alert('Failed to delete payment link.');
-        }
-    } catch (e) {
-        alert('Network error deleting payment link.');
-    }
-};
-
-window.deleteAllPendingPaymentLinks = async function() {
-    if (!confirm('Delete ALL pending/failed payment links? Paid links will not be affected.')) return;
-    try {
-        const res = await fetchAuth('/api/admin/payment-links/pending/all', { method: 'DELETE' });
-        if (res.ok) {
-            if (typeof window.loadPaymentLinksPageHistory === 'function') window.loadPaymentLinksPageHistory();
-        } else {
         if (data.emails?.[0] && document.getElementById('fpEmail1')) document.getElementById('fpEmail1').value = data.emails[0];
         if (data.emails?.[1] && document.getElementById('fpEmail2')) document.getElementById('fpEmail2').value = data.emails[1];
     } catch (e) {}
