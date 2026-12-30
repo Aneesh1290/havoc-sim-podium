@@ -67,7 +67,7 @@ async function isSlotTaken(db, itemName, bookingDate, bookingTime) {
         const t = normTime(r.time_slot);
         const simMatch = s === 'all' || s === targetSim;
         const dateMatch = d === 'all' || d === targetDate1 || d === targetDate2 || d.includes(normStr(cleanD));
-        const timeMatch = t === 'all' || t === targetNorm;
+        const timeMatch = t === 'all' || t.includes('entire') || t.includes('full') || t === targetNorm;
         return simMatch && dateMatch && timeMatch;
     });
     return isBlocked;
