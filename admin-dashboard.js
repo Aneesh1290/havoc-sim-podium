@@ -634,8 +634,18 @@ function updateAnalyticsSummary(bookings) {
 window.deleteBookingRow = async function(orderId) {
     if (!confirm(`Are you sure you want to permanently delete Order #${orderId}? This cannot be undone.`)) return;
     try {
-        const res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
-        const data = await res.json().catch(() => ({}));
+        let res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
+        let data = await res.json().catch(() => ({}));
+        if (res.status === 403) {
+            const mk = prompt('Paid or refunded order. Enter Master Delete Key to force delete (or Cancel):');
+            if (mk && mk.trim()) {
+                res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}`, {
+                    method: 'DELETE',
+                    headers: { 'x-master-delete-key': mk.trim() }
+                });
+                data = await res.json().catch(() => ({}));
+            }
+        }
         if (res.ok && data.success !== false) {
             alert(data.message || 'Booking deleted successfully.');
             // Optimistically remove from window.allBookings
