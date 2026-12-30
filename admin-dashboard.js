@@ -929,6 +929,11 @@ window.openOrderDetails = (baseOrderId) => {
                                     return `<span style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 8px;border-radius:6px;font-size:0.75rem;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">🕒 Original District Slot: ${escapeHtml(origMatch[1].trim())}</span>`;
                                 })()}
                                 ${slotColorBadgeHtml}
+                                ${(() => {
+                                    const isW = String(item.tags || '').includes('Waiting List') || String(item.booking_time || '').includes('Waiting List');
+                                    if (!isW) return '';
+                                    return `<button type="button" onclick="approveWaitingBooking('${escapeHtml(cleanOrderId)}')" style="margin-top:6px;padding:0.4rem 0.85rem;border-radius:8px;border:1px solid #059669;background:#059669;color:#fff;font-size:0.8rem;font-weight:700;cursor:pointer;">✓ Approve Booking</button>`;
+                                })()}
                             </div>
                             ${bandAssignHtml}
                             ${item.instructor_name ? `<div style="font-size: 0.8rem; color: var(--gold); margin-top: 0.3rem; font-weight: 500;">Assigned Instructor: ${item.instructor_name}</div>` : ''}
@@ -10629,6 +10634,23 @@ window.restoreAllNoShowsAndProceed = async function() {
     } catch (e) {
         alert('Error restoring No-Show sessions.');
         if (btn) { btn.disabled = false; btn.textContent = '✓ Allow All Check-In'; }
+    }
+};
+
+window.approveWaitingBooking = async function(orderId) {
+    if (!confirm(`Approve & mark Order #${orderId} as adjusted?`)) return;
+    try {
+        const res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}/approve-waiting`, { method: 'POST' });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            alert('✅ Booking approved and moved out of Waiting List.');
+            if (typeof loadBookings === 'function') await loadBookings();
+            if (typeof openOrderDetails === 'function') openOrderDetails(orderId);
+        } else {
+            alert(data.error || 'Failed to approve booking');
+        }
+    } catch (e) {
+        alert('Network error approving booking');
     }
 };
 
