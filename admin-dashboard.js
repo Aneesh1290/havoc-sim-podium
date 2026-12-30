@@ -489,10 +489,12 @@ function renderBookings(bookingsToRender) {
                     if (!isDz) return '';
                     const refStr = String(b.payment_ref || (b.items || []).map(it => it.payment_ref || '').find(r => r.toUpperCase().startsWith('DISTRICT ZOMATO:')) || '');
                     const dzCode = refStr.includes(':') ? refStr.split(':')[1].trim() : '';
+                    const isWaiting = String(b.tags || '').includes('Waiting List') || (b.items || []).some(it => String(it.tags || '').includes('Waiting List'));
                     return `
                         <div style="margin-top: 4px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start;">
                             <span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; letter-spacing: 0.5px; background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe;">DISTRICT ZOMATO</span>
                             ${dzCode ? `<span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; font-family: monospace; background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe;">${escapeHtml(dzCode)}</span>` : ''}
+                            ${isWaiting ? `<span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; background: #fef3c7; color: #b45309; border: 1px solid #fcd34d;">⏳ WAITING LIST</span>` : ''}
                         </div>
                     `;
                 })()}
