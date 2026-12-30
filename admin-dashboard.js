@@ -10435,6 +10435,10 @@ window.renderAdvanceNotificationCandidates = function() {
 
     if (countEl) countEl.textContent = `Showing ${candidates.length} prior booking candidate(s)`;
     if (!candidates.length) {
+        listEl.innerHTML = '<div style="text-align: center; padding: 1.5rem; color: var(--muted);">No matching prior booking candidates.</div>';
+        return;
+    }
+    listEl.innerHTML = candidates.map(b => {
         const due = (parseFloat(b.amount_due) > 0 ? parseFloat(b.amount_due) : parseFloat(b.price) || 0).toFixed(2);
         return `<div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid var(--border, #e2e8f0);">
             <div>
