@@ -22,6 +22,45 @@ function dbRun(db, sql, params = []) {
     });
 }
 
+const ALL_DAY_SLOTS = [
+    '11AM-11:30AM', '11:30AM-12PM', '12PM-12:30PM', '12:30PM-1PM',
+    '1PM-1:30PM', '1:30PM-2PM', '2PM-2:30PM', '2:30PM-3PM',
+    '3PM-3:30PM', '3:30PM-4PM', '4PM-4:30PM', '4:30PM-5PM',
+    '5PM-5:30PM', '5:30PM-6PM', '6PM-6:30PM', '6:30PM-7PM',
+    '7PM-7:30PM', '7:30PM-8PM', '8PM-8:30PM', '8:30PM-9PM',
+    '9PM-9:30PM', '9:30PM-10PM', '10PM-10:30PM', '10:30PM-11PM'
+];
+
+async function isSlotTaken(db, itemName, bookingDate, bookingTime) {
+    const b = await dbGet(
+        db,
+        "SELECT id FROM bookings WHERE item_name = ? AND booking_date = ? AND booking_time = ? AND status IN ('PAID', 'ATTENDED', 'CASH', 'PENDING')",
+        [itemName, bookingDate, bookingTime]
+    );
+    if (b) return true;
+    const l = await dbGet(
+        db,
+        "SELECT id FROM simulator_slot_locks WHERE item_name = ? AND booking_date = ? AND booking_time = ?",
+        [itemName, bookingDate, bookingTime]
+    ).catch(() => null);
+    return !!l;
+}
+
+async function resolveAvailableSlot(db, itemName, bookingDate, requestedTime) {
+    const taken = await isSlotTaken(db, itemName, bookingDate, requestedTime);
+    if (!taken) return { slot: requestedTime, shifted: false, waiting: false };
+
+    const startIdx = ALL_DAY_SLOTS.findIndex(s => s.toLowerCase() === String(requestedTime || '').toLowerCase());
+    const searchOrder = startIdx >= 0 ? ALL_DAY_SLOTS.slice(startIdx + 1) : ALL_DAY_SLOTS;
+
+    for (const candidate of searchOrder) {
+        if (!(await isSlotTaken(db, itemName, bookingDate, candidate))) {
+            return { slot: candidate, shifted: true, waiting: false };
+        }
+    }
+    return { slot: requestedTime, shifted: false, waiting: true };
+}
+
 async function ensureDistrictTables(db) {
     try {
         await dbRun(db, `
@@ -363,25 +402,33 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
                 for (let idx = 0; idx < data.items.length; idx++) {
                     const it = data.items[idx];
                     const mapped = await mapDistrictSimulator(db, it.rawName, data.bookingDate, data.bookingTime);
+                    const slotRes = await resolveAvailableSlot(db, mapped.itemName, data.bookingDate, data.bookingTime);
+                    const finalSlot = slotRes.slot;
+                    const finalStatus = slotRes.waiting ? 'PENDING' : 'PAID';
+
                     const rowOrderId = data.items.length > 1 ? `${baseOrderId}_${idx + 1}` : baseOrderId;
                     const itemPrice = it.amount > 0 ? it.amount : mapped.defaultPrice;
-                    const tags = mapped.unknown
-                        ? `[District Zomato] [Verify item: ${it.rawName}]`
-                        : `[District Zomato]`;
+                    const tagParts = ['[District Zomato]'];
+                    if (mapped.unknown) tagParts.push(`[Verify item: ${it.rawName}]`);
+                    if (slotRes.shifted) tagParts.push(`[Orig Slot: ${data.bookingTime}]`, `[Auto-Shifted to ${finalSlot}]`);
+                    if (slotRes.waiting) tagParts.push(`[Waiting List - No Slot Available]`, `[Orig Slot: ${data.bookingTime}]`);
+                    const tags = tagParts.join(' ');
 
                     await dbRun(
                         db,
                         `INSERT INTO bookings (order_id, name, email, phone, item_name, price, booking_date, booking_time, status, players, payment_ref, applied_coupon, tags)
-                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PAID', ?, ?, NULL, ?)`,
-                        [rowOrderId, data.name, data.email, data.phone, mapped.itemName, itemPrice, data.bookingDate, data.bookingTime, mapped.players, paymentRef, tags]
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
+                        [rowOrderId, data.name, data.email, data.phone, mapped.itemName, itemPrice, data.bookingDate, finalSlot, finalStatus, mapped.players, paymentRef, tags]
                     );
 
-                    await dbRun(
-                        db,
-                        `INSERT INTO simulator_slot_locks (item_name, booking_date, booking_time, order_id)
-                         VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-                        [mapped.itemName, data.bookingDate, data.bookingTime, rowOrderId]
-                    ).catch(() => {});
+                    if (!slotRes.waiting) {
+                        await dbRun(
+                            db,
+                            `INSERT INTO simulator_slot_locks (item_name, booking_date, booking_time, order_id)
+                             VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+                            [mapped.itemName, data.bookingDate, finalSlot, rowOrderId]
+                        ).catch(() => {});
+                    }
 
                     createdBookings.push({
                         order_id: rowOrderId,
@@ -390,7 +437,7 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
                         phone: data.phone,
                         item_name: mapped.itemName,
                         booking_date: data.bookingDate,
-                        booking_time: data.bookingTime,
+                        booking_time: finalSlot,
                         players: mapped.players,
                         price: itemPrice
                     });
