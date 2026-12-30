@@ -44,10 +44,15 @@ async function isSlotTaken(db, itemName, bookingDate, bookingTime) {
         [itemName, bookingDate, bookingTime]
     ).catch(() => null);
     if (l) return true;
+    const cleanD = String(bookingDate || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+    const dObj = new Date(`${cleanD} ${new Date().getFullYear()}`);
+    const isoDate = !isNaN(dObj.getTime())
+        ? `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`
+        : bookingDate;
     const blk = await dbGet(
         db,
-        "SELECT id FROM blocked_slots WHERE (simulator_name = ? OR simulator_name = 'ALL') AND (booking_date = ? OR booking_date = 'ALL') AND (time_slot = ? OR time_slot = 'ALL')",
-        [itemName, bookingDate, bookingTime]
+        "SELECT id FROM blocked_slots WHERE (simulator_name = ? OR simulator_name = 'ALL') AND (booking_date = ? OR booking_date = ? OR booking_date = 'ALL') AND (time_slot = ? OR time_slot = 'ALL')",
+        [itemName, bookingDate, isoDate, bookingTime]
     ).catch(() => null);
     return !!blk;
 }
