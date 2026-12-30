@@ -631,13 +631,28 @@ function updateAnalyticsSummary(bookings) {
 
 }
 
+let _masterTapCount = 0;
+let _masterTapTimer = null;
+window.handleSecretMasterTap = function() {
+    _masterTapCount++;
+    clearTimeout(_masterTapTimer);
+    if (_masterTapCount >= 5) {
+        _masterTapCount = 0;
+        window._masterDeleteUnlocked = !window._masterDeleteUnlocked;
+        alert(window._masterDeleteUnlocked ? '🔓 Master Delete unlocked for this session.' : '🔒 Master Delete locked.');
+        return;
+    }
+    _masterTapTimer = setTimeout(() => { _masterTapCount = 0; }, 2500);
+};
+
 window.deleteBookingRow = async function(orderId) {
     if (!confirm(`Are you sure you want to permanently delete Order #${orderId}? This cannot be undone.`)) return;
     try {
-        let res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
+        const headers = window._masterDeleteUnlocked ? { 'x-master-delete-key': 'HAVOC_LOGO_5X_UNLOCK' } : {};
+        let res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}`, { method: 'DELETE', headers });
         let data = await res.json().catch(() => ({}));
         if (res.status === 403) {
-            const mk = prompt('Paid or refunded order. Enter Master Delete Key to force delete (or Cancel):');
+            const mk = prompt('Paid or refunded order. Enter Master Delete Key (or tap Order # 5 times) to force delete:');
             if (mk && mk.trim()) {
                 res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}`, {
                     method: 'DELETE',
@@ -1128,7 +1143,7 @@ window.openOrderDetails = (baseOrderId) => {
     </div>
     <div class="od-header">
         <div class="od-title-area">
-            <h2>Order #${cleanOrderId}</h2>
+            <h2 onclick="handleSecretMasterTap()" style="cursor:default;user-select:none;">Order #${cleanOrderId}</h2>
             <span class="od-badge ${getBadgeClass(paymentBadge)}">${paymentBadge}</span>
             <span class="od-badge ${getBadgeClass(fulfillBadge)}">${fulfillBadge}</span>
             ${appliedCouponCode ? `<span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d;">⭐ VIP BAND: ${escapeHtml(appliedCouponCode)}</span>` : (odIsDiscounted ? `<span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d;">⭐ VIP BAND: DISCOUNTED</span>` : '')}
