@@ -426,7 +426,7 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
                     const it = data.items[idx];
                     const mapped = await mapDistrictSimulator(db, it.rawName, data.bookingDate, data.bookingTime);
                     const slotRes = await resolveAvailableSlot(db, mapped.itemName, data.bookingDate, data.bookingTime);
-                    const finalSlot = slotRes.slot;
+                    const finalSlot = slotRes.waiting ? 'Waiting List (Unassigned)' : slotRes.slot;
                     const finalStatus = slotRes.waiting ? 'PENDING' : 'PAID';
 
                     const rowOrderId = data.items.length > 1 ? `${baseOrderId}_${idx + 1}` : baseOrderId;
