@@ -50,13 +50,22 @@ async function isSlotTaken(db, itemName, bookingDate, bookingTime) {
         ? `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`
         : bookingDate;
     const normTime = (t) => String(t || '').toLowerCase().replace(/:00/g, '').replace(/\s+/g, '');
-    const blkRows = await dbAll(
-        db,
-        "SELECT time_slot FROM blocked_slots WHERE (simulator_name = ? OR simulator_name = 'ALL') AND (booking_date = ? OR booking_date = ? OR booking_date = 'ALL')",
-        [itemName, bookingDate, isoDate]
-    ).catch(() => []);
+    const normStr = (s) => String(s || '').toLowerCase().trim();
+    const blkRows = await dbAll(db, "SELECT simulator_name, booking_date, time_slot FROM blocked_slots", []).catch(() => []);
     const targetNorm = normTime(bookingTime);
-    return blkRows.some(r => r.time_slot === 'ALL' || normTime(r.time_slot) === targetNorm);
+    const targetSim = normStr(itemName);
+    const targetDate1 = normStr(bookingDate);
+    const targetDate2 = normStr(isoDate);
+    const isBlocked = blkRows.some(r => {
+        const s = normStr(r.simulator_name);
+        const d = normStr(r.booking_date);
+        const t = normTime(r.time_slot);
+        const simMatch = s === 'all' || s === targetSim;
+        const dateMatch = d === 'all' || d === targetDate1 || d === targetDate2 || d.includes(normStr(cleanD));
+        const timeMatch = t === 'all' || t === targetNorm;
+        return simMatch && dateMatch && timeMatch;
+    });
+    return isBlocked;
 }
 
 async function resolveAvailableSlot(db, itemName, bookingDate, requestedTime) {
