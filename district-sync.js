@@ -38,9 +38,13 @@ async function isSlotTaken(db, itemName, bookingDate, bookingTime) {
         [itemName, bookingDate, bookingTime]
     );
     if (b) return true;
+    const prod = await dbGet(db, "SELECT status FROM products WHERE name = ?", [itemName]).catch(() => null);
+    if (prod && ['unavailable', 'disabled', 'inactive', 'off', 'closed'].includes(String(prod.status || '').toLowerCase())) {
+        return true;
+    }
     const l = await dbGet(
         db,
-        "SELECT id FROM simulator_slot_locks WHERE item_name = ? AND booking_date = ? AND booking_time = ?",
+        "SELECT id FROM simulator_slot_locks WHERE simulator_name = ? AND booking_date = ? AND booking_time = ?",
         [itemName, bookingDate, bookingTime]
     ).catch(() => null);
     if (l) return true;
@@ -447,7 +451,7 @@ async function syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumbe
                     if (!slotRes.waiting) {
                         await dbRun(
                             db,
-                            `INSERT INTO simulator_slot_locks (item_name, booking_date, booking_time, order_id)
+                            `INSERT INTO simulator_slot_locks (simulator_name, booking_date, booking_time, order_id)
                              VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`,
                             [mapped.itemName, data.bookingDate, finalSlot, rowOrderId]
                         ).catch(() => {});
