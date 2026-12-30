@@ -2762,6 +2762,20 @@ app.get('/api/admin/district/logs', verifyToken, (req, res) => {
     });
 });
 
+app.post('/api/admin/bookings/:orderId/approve-waiting', verifyToken, (req, res) => {
+    const cleanId = String(req.params.orderId || '').replace(/^#+/, '');
+    db.all("SELECT id, tags FROM bookings WHERE order_id = ? OR order_id LIKE ?", [cleanId, `${cleanId}_%`], (err, rows) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        if (!rows || !rows.length) return res.status(404).json({ error: 'Order not found' });
+        rows.forEach(r => {
+            let newTags = String(r.tags || '').replace(/\[Waiting List[^\]]*\]/gi, '').replace(/\s+/g, ' ').trim();
+            if (!newTags.includes('[Adjusted / Approved]')) newTags = `${newTags} [Adjusted / Approved]`.trim();
+            db.run("UPDATE bookings SET status = 'PAID', tags = ? WHERE id = ?", [newTags, r.id], () => {});
+        });
+        res.json({ success: true });
+    });
+});
+
 app.post('/api/admin/district/sync', verifyToken, async (req, res) => {
     const result = await syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber, rescanRecent: true });
     res.json(result);
