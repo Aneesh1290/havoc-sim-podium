@@ -43,7 +43,13 @@ async function isSlotTaken(db, itemName, bookingDate, bookingTime) {
         "SELECT id FROM simulator_slot_locks WHERE item_name = ? AND booking_date = ? AND booking_time = ?",
         [itemName, bookingDate, bookingTime]
     ).catch(() => null);
-    return !!l;
+    if (l) return true;
+    const blk = await dbGet(
+        db,
+        "SELECT id FROM blocked_slots WHERE (simulator_name = ? OR simulator_name = 'ALL') AND (booking_date = ? OR booking_date = 'ALL') AND (time_slot = ? OR time_slot = 'ALL')",
+        [itemName, bookingDate, bookingTime]
+    ).catch(() => null);
+    return !!blk;
 }
 
 async function resolveAvailableSlot(db, itemName, bookingDate, requestedTime) {
