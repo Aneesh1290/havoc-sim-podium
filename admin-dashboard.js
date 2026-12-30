@@ -10631,23 +10631,32 @@ window.setBookingsSourceFilter = function(src) {
     window._bookingsSourceFilter = src;
     const allBtn = document.getElementById('filterSourceAllBtn');
     const dzBtn = document.getElementById('filterSourceDistrictBtn');
-    if (allBtn && dzBtn) {
-        if (src === 'district') {
-            dzBtn.style.background = '#7c3aed'; dzBtn.style.color = '#fff'; dzBtn.style.borderColor = '#7c3aed';
-            allBtn.style.background = 'var(--input-bg)'; allBtn.style.color = 'var(--text)'; allBtn.style.borderColor = 'var(--border)';
-        } else {
-            allBtn.style.background = '#e11d24'; allBtn.style.color = '#fff'; allBtn.style.borderColor = '#e11d24';
-            dzBtn.style.background = 'var(--input-bg)'; dzBtn.style.color = 'var(--text)'; dzBtn.style.borderColor = 'var(--border)';
-        }
+    const waitBtn = document.getElementById('filterSourceWaitingBtn');
+    [allBtn, dzBtn, waitBtn].forEach(b => {
+        if (!b) return;
+        b.style.background = 'var(--input-bg)'; b.style.color = 'var(--text)'; b.style.borderColor = 'var(--border)';
+    });
+    if (src === 'district' && dzBtn) {
+        dzBtn.style.background = '#7c3aed'; dzBtn.style.color = '#fff'; dzBtn.style.borderColor = '#7c3aed';
+    } else if (src === 'waiting' && waitBtn) {
+        waitBtn.style.background = '#d97706'; waitBtn.style.color = '#fff'; waitBtn.style.borderColor = '#d97706';
+    } else if (allBtn) {
+        allBtn.style.background = '#e11d24'; allBtn.style.color = '#fff'; allBtn.style.borderColor = '#e11d24';
     }
     if (typeof renderBookings === 'function' && Array.isArray(window.allBookings)) {
-        const list = src === 'district'
-            ? window.allBookings.filter(b =>
+        let list = window.allBookings;
+        if (src === 'district') {
+            list = window.allBookings.filter(b =>
                 String(b.tags || '').includes('District Zomato') ||
                 String(b.payment_ref || '').toUpperCase().startsWith('DISTRICT ZOMATO:') ||
                 (b.items || []).some(it => String(it.tags || '').includes('District Zomato') || String(it.payment_ref || '').toUpperCase().startsWith('DISTRICT ZOMATO:'))
-            )
-            : window.allBookings;
+            );
+        } else if (src === 'waiting') {
+            list = window.allBookings.filter(b =>
+                String(b.tags || '').includes('Waiting List') ||
+                (b.items || []).some(it => String(it.tags || '').includes('Waiting List'))
+            );
+        }
         renderBookings(list);
     }
 };
