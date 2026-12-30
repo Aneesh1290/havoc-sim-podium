@@ -932,7 +932,7 @@ window.openOrderDetails = (baseOrderId) => {
                                 ${(() => {
                                     const isW = String(item.tags || '').includes('Waiting List') || String(item.booking_time || '').includes('Waiting List');
                                     if (!isW) return '';
-                                    return `<button type="button" onclick="approveWaitingBooking('${escapeHtml(cleanOrderId)}')" style="margin-top:6px;padding:0.4rem 0.85rem;border-radius:8px;border:1px solid #059669;background:#059669;color:#fff;font-size:0.8rem;font-weight:700;cursor:pointer;">✓ Approve Booking</button>`;
+                                    return `<button type="button" onclick="approveWaitingBooking('${escapeHtml(item.order_id)}')" style="margin-top:6px;padding:0.4rem 0.85rem;border-radius:8px;border:1px solid #059669;background:#059669;color:#fff;font-size:0.8rem;font-weight:700;cursor:pointer;">✓ Approve Booking</button>`;
                                 })()}
                             </div>
                             ${bandAssignHtml}
@@ -10435,14 +10435,6 @@ window.renderAdvanceNotificationCandidates = function() {
 
     if (countEl) countEl.textContent = `Showing ${candidates.length} prior booking candidate(s)`;
     if (!candidates.length) {
-        list.innerHTML = `<div style="border: 1px dashed var(--border, #cbd5e1); border-radius: 12px; padding: 2.5rem 1rem; text-align: center; color: var(--muted, #64748b);">
-            <strong style="display: block; color: var(--text-primary, #0f172a); margin-bottom: 0.35rem;">No prior bookings eligible for advance notification</strong>
-            <span style="font-size: 0.82rem;">All upcoming bookings are either already paid or there are currently no unpaid bookings.</span>
-        </div>`;
-        return;
-    }
-
-    list.innerHTML = candidates.map(b => {
         const due = (parseFloat(b.amount_due) > 0 ? parseFloat(b.amount_due) : parseFloat(b.price) || 0).toFixed(2);
         return `<div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid var(--border, #e2e8f0);">
             <div>
