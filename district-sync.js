@@ -38,10 +38,6 @@ async function isSlotTaken(db, itemName, bookingDate, bookingTime) {
         [itemName, bookingDate, bookingTime]
     );
     if (b) return true;
-    const prod = await dbGet(db, "SELECT status FROM products WHERE name = ?", [itemName]).catch(() => null);
-    if (prod && ['unavailable', 'disabled', 'inactive', 'off', 'closed'].includes(String(prod.status || '').toLowerCase())) {
-        return true;
-    }
     const l = await dbGet(
         db,
         "SELECT id FROM simulator_slot_locks WHERE simulator_name = ? AND booking_date = ? AND booking_time = ?",
