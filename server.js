@@ -3852,7 +3852,10 @@ app.delete('/api/admin/bookings/:order_id', verifyToken, checkPermission('delete
                 String(r.order_id || '').toUpperCase().startsWith('PAID_')
             )
         );
-        if (hasProtected) {
+        const masterKey = process.env.ADMIN_MASTER_DELETE_KEY;
+        const providedKey = String(req.headers['x-master-delete-key'] || '').trim();
+        const masterOverride = !!(masterKey && providedKey && providedKey === masterKey);
+        if (hasProtected && !masterOverride) {
             return res.status(403).json({ error: 'Paid or refunded orders cannot be deleted. Payment history is preserved.' });
         }
 
