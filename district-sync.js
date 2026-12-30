@@ -52,6 +52,7 @@ async function isSlotTaken(db, itemName, bookingDate, bookingTime) {
     const normTime = (t) => String(t || '').toLowerCase().replace(/:00/g, '').replace(/\s+/g, '');
     const normStr = (s) => String(s || '').toLowerCase().trim();
     const blkRows = await dbAll(db, "SELECT simulator_name, booking_date, time_slot FROM blocked_slots", []).catch(() => []);
+    console.log(`[DistrictSync] isSlotTaken check: sim="${itemName}" date="${bookingDate}" time="${bookingTime}" blkCount=${blkRows.length} sample=${JSON.stringify(blkRows.slice(0, 5))}`);
     const targetNorm = normTime(bookingTime);
     const targetSim = normStr(itemName);
     const targetDate1 = normStr(bookingDate);
