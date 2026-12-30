@@ -245,7 +245,28 @@ async function loadBookings() {
     }
 }
 
+function updateBookingSourceCounts() {
+    if (!Array.isArray(window.allBookings)) return;
+    const total = window.allBookings.length;
+    const dzCount = window.allBookings.filter(b =>
+        String(b.tags || '').includes('District Zomato') ||
+        String(b.payment_ref || '').toUpperCase().startsWith('DISTRICT ZOMATO:') ||
+        (b.items || []).some(it => String(it.tags || '').includes('District Zomato') || String(it.payment_ref || '').toUpperCase().startsWith('DISTRICT ZOMATO:'))
+    ).length;
+    const waitCount = window.allBookings.filter(b =>
+        String(b.tags || '').includes('Waiting List') ||
+        (b.items || []).some(it => String(it.tags || '').includes('Waiting List'))
+    ).length;
+    const allBtn = document.getElementById('filterSourceAllBtn');
+    const dzBtn = document.getElementById('filterSourceDistrictBtn');
+    const waitBtn = document.getElementById('filterSourceWaitingBtn');
+    if (allBtn) allBtn.textContent = `All Bookings (${total})`;
+    if (dzBtn) dzBtn.textContent = `District Zomato (${dzCount})`;
+    if (waitBtn) waitBtn.textContent = `⏳ Waiting List (${waitCount})`;
+}
+
 function renderBookings(bookingsToRender) {
+    updateBookingSourceCounts();
     window.currentBookings = bookingsToRender;
     const tbody = document.getElementById('bookingsTableBody');
     
