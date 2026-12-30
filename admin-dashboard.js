@@ -649,18 +649,8 @@ window.deleteBookingRow = async function(orderId) {
     if (!confirm(`Are you sure you want to permanently delete Order #${orderId}? This cannot be undone.`)) return;
     try {
         const headers = window._masterDeleteUnlocked ? { 'x-master-delete-key': 'HAVOC_LOGO_5X_UNLOCK' } : {};
-        let res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}`, { method: 'DELETE', headers });
-        let data = await res.json().catch(() => ({}));
-        if (res.status === 403) {
-            const mk = prompt('Paid or refunded order. Enter Master Delete Key (or tap Order # 5 times) to force delete:');
-            if (mk && mk.trim()) {
-                res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}`, {
-                    method: 'DELETE',
-                    headers: { 'x-master-delete-key': mk.trim() }
-                });
-                data = await res.json().catch(() => ({}));
-            }
-        }
+        const res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}`, { method: 'DELETE', headers });
+        const data = await res.json().catch(() => ({}));
         if (res.ok && data.success !== false) {
             alert(data.message || 'Booking deleted successfully.');
             // Optimistically remove from window.allBookings
