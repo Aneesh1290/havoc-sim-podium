@@ -49,12 +49,14 @@ async function isSlotTaken(db, itemName, bookingDate, bookingTime) {
     const isoDate = !isNaN(dObj.getTime())
         ? `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`
         : bookingDate;
-    const blk = await dbGet(
+    const normTime = (t) => String(t || '').toLowerCase().replace(/:00/g, '').replace(/\s+/g, '');
+    const blkRows = await dbAll(
         db,
-        "SELECT id FROM blocked_slots WHERE (simulator_name = ? OR simulator_name = 'ALL') AND (booking_date = ? OR booking_date = ? OR booking_date = 'ALL') AND (time_slot = ? OR time_slot = 'ALL')",
-        [itemName, bookingDate, isoDate, bookingTime]
-    ).catch(() => null);
-    return !!blk;
+        "SELECT time_slot FROM blocked_slots WHERE (simulator_name = ? OR simulator_name = 'ALL') AND (booking_date = ? OR booking_date = ? OR booking_date = 'ALL')",
+        [itemName, bookingDate, isoDate]
+    ).catch(() => []);
+    const targetNorm = normTime(bookingTime);
+    return blkRows.some(r => r.time_slot === 'ALL' || normTime(r.time_slot) === targetNorm);
 }
 
 async function resolveAvailableSlot(db, itemName, bookingDate, requestedTime) {
