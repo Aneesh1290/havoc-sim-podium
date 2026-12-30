@@ -906,6 +906,11 @@ window.openOrderDetails = (baseOrderId) => {
                             </div>
                             <div style="font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; flex-wrap: wrap;">
                                 <span>Select Time Slot: <strong style="color: #fff;">${item.booking_time || '-'}</strong></span>
+                                ${(() => {
+                                    const origMatch = String(item.tags || '').match(/\[Orig Slot:\s*([^\]]+)\]/i);
+                                    if (!origMatch) return '';
+                                    return `<span style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 8px;border-radius:6px;font-size:0.75rem;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">🕒 Original District Slot: ${escapeHtml(origMatch[1].trim())}</span>`;
+                                })()}
                                 ${slotColorBadgeHtml}
                             </div>
                             ${bandAssignHtml}
