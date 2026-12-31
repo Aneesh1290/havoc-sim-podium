@@ -6107,6 +6107,7 @@ window.lookupCustomerBookings = async () => {
                     <div style="font-size: 0.75rem; color: #10B981; font-weight: 700;">✓ Customer Scheduled for Today (${data.country_code || countryCode} ${data.phone})</div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <button type="button" onclick="toggleAllDeskSessions()" style="background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; font-weight: 700; font-size: 0.75rem; padding: 4px 10px; border-radius: 8px; cursor: pointer;">Select All</button>
                     ${(data.bookings || []).some(b => b.status === 'NO_SHOW') ? `<button type="button" id="allowAllNoShowBtn" onclick="restoreAllNoShowsAndProceed()" style="background: #10B981; color: #fff; border: none; font-weight: 700; font-size: 0.78rem; padding: 4px 10px; border-radius: 8px; cursor: pointer;">✓ Allow All Check-In</button>` : ''}
                     <span style="font-size: 0.8rem; background: rgba(16,185,129,0.15); color: #10B981; border: 1px solid rgba(16,185,129,0.3); padding: 4px 10px; border-radius: 8px; font-weight: 700;">
                         ${data.booking_count} Today's Session(s)
@@ -6128,10 +6129,13 @@ window.lookupCustomerBookings = async () => {
             const statusText = hasDue ? `DUE ₹${itemDue.toFixed(2)}` : (isNoShow ? 'NO SHOW' : (isFulfilled ? 'FULFILLED' : (isPaid ? 'PAID' : 'UNPAID')));
 
             previewHtml += `
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); gap: 8px;">
-                    <div>
-                        <div style="color: #fff; font-weight: 700; font-size: 0.9rem;">🎮 ${b.item_name}</div>
-                        <div style="color: var(--muted); font-size: 0.75rem; margin-top: 2px;">Slot: <strong style="color:#fff;">${b.booking_time}</strong></div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" class="desk-session-cb" value="${b.id}" checked style="width:16px;height:16px;accent-color:#10B981;cursor:pointer;flex-shrink:0;">
+                        <div>
+                            <div style="color: #fff; font-weight: 700; font-size: 0.9rem;">🎮 ${b.item_name}</div>
+                            <div style="color: var(--muted); font-size: 0.75rem; margin-top: 2px;">Slot: <strong style="color:#fff;">${b.booking_time}</strong></div>
+                        </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 6px;">
                         ${isNoShow ? `
