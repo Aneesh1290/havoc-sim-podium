@@ -6257,6 +6257,12 @@ window.sendCheckInDuePaymentLink = async (amountDue) => {
     }
 };
 
+window.toggleAllDeskSessions = function() {
+    const cbs = Array.from(document.querySelectorAll('.desk-session-cb'));
+    const allChecked = cbs.length > 0 && cbs.every(c => c.checked);
+    cbs.forEach(c => { c.checked = !allChecked; });
+};
+
 window.confirmDirectDeskCheckIn = async () => {
     const phoneInput = document.getElementById('deskCustomerPhone');
     const countryCodeSelect = document.getElementById('deskCustomerCountryCode');
