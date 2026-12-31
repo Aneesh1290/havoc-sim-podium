@@ -2997,20 +2997,35 @@
     <div class="modal-overlay" id="deskOtpModal"
         style="display:none; z-index: 10005; align-items: center; justify-content: center; background: rgba(0,0,0,0.75);">
         <div class="modal-box"
-            style="max-width: 680px; width: 94%; text-align: left; background: #1c1d26; border: 1px solid rgba(16,185,129,0.3); border-radius: 18px; padding: 1.8rem; box-shadow: 0 25px 60px rgba(0,0,0,0.7), 0 0 30px rgba(16,185,129,0.1); max-height: 94vh; overflow-y: auto;">
-
+            style="max-width: 720px; width: 94%; text-align: left; background: #ffffff; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 18px; padding: 0; box-shadow: 0 25px 60px rgba(15,23,42,0.22); max-height: 94vh; overflow-y: auto; overflow-x: hidden;">
+            <div style="height: 5px; width: 100%; background: linear-gradient(90deg, #f97316, #ea580c, #10b981);"></div>
+            <div style="padding: 1.5rem 1.75rem;">
             <div
-                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: 0.9rem;">
-                <div style="display: flex; align-items: center; gap: 10px;">
+                style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
+                <div style="display: flex; align-items: center; gap: 12px;">
                     <span
-                        style="font-size: 1.5rem; background: rgba(16,185,129,0.15); width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid rgba(16,185,129,0.3);">🛡️</span>
+                        style="font-size: 1.35rem; background: #fff7ed; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid #fed7aa; color: #ea580c;">🛡️</span>
                     <div>
-                        <h2 style="font-size: 1.25rem; margin: 0; color: #fff;">Customer Check-In Verification</h2>
-                        <p style="font-size: 0.75rem; color: var(--muted); margin: 2px 0 0;">Lookup customer phone &amp;
-                            confirm check-in directly before podium entry</p>
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
+                            <span style="background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 9999px; letter-spacing: 0.6px;">RECEPTION DESK</span>
+                            <span style="font-size: 0.78rem; color: #64748b; font-weight: 600;">Havoc Sim Podium</span>
+                        </div>
+                        <h2 style="font-size: 1.25rem; margin: 0; color: #0f172a; font-weight: 800;">Customer Desk Check-In &amp; Verification</h2>
                     </div>
                 </div>
-                <button type="button" class="modal-close" onclick="closeDeskOtpModal()">&times;</button>
+                <button type="button" class="modal-close" onclick="closeDeskOtpModal()" style="color: #64748b;">&times;</button>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 1.25rem; padding-bottom: 0.85rem; border-bottom: 1px solid #f1f5f9;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="width: 24px; height: 24px; border-radius: 50%; background: #ea580c; color: #fff; font-size: 0.75rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;">1</span>
+                    <span style="font-size: 0.82rem; font-weight: 700; color: #c2410c;">1. Customer Lookup</span>
+                </div>
+                <div style="flex: 1; height: 1px; background: #e2e8f0;"></div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="width: 24px; height: 24px; border-radius: 50%; background: #e2e8f0; color: #64748b; font-size: 0.75rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;">2</span>
+                    <span style="font-size: 0.82rem; font-weight: 600; color: #64748b;">2. Check-In &amp; Payment</span>
+                </div>
             </div>
 
             <!-- STEP 1: Phone Lookup & Send OTP -->
@@ -3079,16 +3094,17 @@
                     style="display: none; color: var(--red); font-size: 0.85rem; margin-bottom: 1rem; padding: 0.6rem 0.8rem; background: rgba(248,113,113,0.1); border-radius: 8px; border: 1px solid rgba(248,113,113,0.2);">
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch;">
                     <button type="button" id="deskLookupBtn" onclick="lookupCustomerBookings()" class="btn"
-                        style="width: 100%; background: linear-gradient(135deg, #e5b869, #c9952f); color: #000; padding: 0.9rem; font-weight: 700; border-radius: 10px; cursor: pointer; font-size: 0.95rem; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px;">
-                        🔍 Verify Customer Number
+                        style="flex: 1 1 220px; background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; border: none; padding: 0.85rem 1.1rem; font-weight: 700; border-radius: 10px; cursor: pointer; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                        📞 Verify Customer Number
                     </button>
                     <button type="button" id="deskConfirmCheckInBtn" onclick="confirmDirectDeskCheckIn()" class="btn"
-                        style="display: none; width: 100%; background: linear-gradient(135deg, #10B981, #059669); color: #fff; border: none; padding: 0.95rem; font-weight: 700; border-radius: 10px; cursor: pointer; align-items: center; justify-content: center; gap: 8px; font-size: 0.95rem; box-shadow: 0 4px 15px rgba(16,185,129,0.3); margin-bottom: 12px;">
+                        style="display: none; flex: 1 1 240px; background: linear-gradient(135deg, #10B981, #059669); color: #fff; border: none; padding: 0.85rem 1.1rem; font-weight: 700; border-radius: 10px; cursor: pointer; align-items: center; justify-content: center; gap: 8px; font-size: 0.92rem; box-shadow: 0 4px 15px rgba(16,185,129,0.25);">
                         <span>✓</span> Customer Found — Confirm Check-In &amp; Issue Bands &rarr;
                     </button>
                 </div>
+                <p style="font-size: 0.76rem; color: #64748b; margin: 0.65rem 0 0 0;">ⓘ Strict filter: Only displays sessions scheduled for <strong>TODAY</strong>.</p>
             </div>
 
             <!-- STEP 2: Enter OTP -->
