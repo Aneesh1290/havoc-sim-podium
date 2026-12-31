@@ -6128,12 +6128,17 @@ window.lookupCustomerBookings = async () => {
             const badgeColor = (!hasDue && !isNoShow && isPaid) ? '#000' : '#fff';
             const statusText = hasDue ? `DUE ₹${itemDue.toFixed(2)}` : (isNoShow ? 'NO SHOW' : (isFulfilled ? 'FULFILLED' : (isPaid ? 'PAID' : 'UNPAID')));
 
+            const dzRef = String(b.payment_ref || '').toUpperCase().startsWith('DISTRICT ZOMATO:') ? String(b.payment_ref).split(':')[1]?.trim() : '';
+            const rMatch = String(b.tags || '').match(/\[Remark:\s*([^\]]+)\]/i);
+            const dzBadge = dzRef ? `<span class="animate-pulse" style="font-size:10px;font-weight:800;background:#f3e8ff;color:#6b21a8;border:1.5px solid #9333ea;padding:2px 7px;border-radius:6px;">DISTRICT ZOMATO CODE: ${escapeHtml(dzRef)}</span>` : '';
+            const rBadge = rMatch ? `<span class="animate-pulse" style="font-size:10px;font-weight:800;background:#fef3c7;color:#991b1b;border:1.5px solid #dc2626;padding:2px 7px;border-radius:6px;">⚠️ REMARK: ${escapeHtml(rMatch[1].trim())}</span>` : '';
+
             previewHtml += `
                 <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); gap: 10px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <input type="checkbox" class="desk-session-cb" value="${b.id}" checked style="width:16px;height:16px;accent-color:#10B981;cursor:pointer;flex-shrink:0;">
                         <div>
-                            <div style="color: #fff; font-weight: 700; font-size: 0.9rem;">🎮 ${b.item_name}</div>
+                            <div style="color: #fff; font-weight: 700; font-size: 0.9rem; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">🎮 ${b.item_name} ${dzBadge} ${rBadge}</div>
                             <div style="color: var(--muted); font-size: 0.75rem; margin-top: 2px;">Slot: <strong style="color:#fff;">${b.booking_time}</strong></div>
                         </div>
                     </div>
@@ -6300,9 +6305,15 @@ window.confirmDirectDeskCheckIn = async () => {
     }
 
     try {
+        const selectedIds = Array.from(document.querySelectorAll('.desk-session-cb:checked')).map(cb => parseInt(cb.value, 10)).filter(Boolean);
+        if (document.querySelectorAll('.desk-session-cb').length > 0 && selectedIds.length === 0) {
+            errorDiv.textContent = 'Please select at least one session to check in.';
+            errorDiv.style.display = 'block';
+            return;
+        }
         const res = await fetchAuth('/api/admin/verify/direct-checkin', {
             method: 'POST',
-            body: JSON.stringify({ phone, country_code: countryCode })
+            body: JSON.stringify({ phone, country_code: countryCode, selected_booking_ids: selectedIds })
         });
         const data = await res.json();
 
