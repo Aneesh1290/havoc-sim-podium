@@ -10675,6 +10675,26 @@ window.restoreAllNoShowsAndProceed = async function() {
     }
 };
 
+window.reconcileAllBookings = async function() {
+    const btn = document.getElementById('reconcileBookingsBtn');
+    const orig = btn ? btn.innerHTML : '✓ Reconcile';
+    if (btn) { btn.innerHTML = 'Reconciling...'; btn.disabled = true; }
+    try {
+        const res = await fetchAuth('/api/admin/bookings/reconcile', { method: 'POST' });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            alert(`✅ Reconciled ${data.locksSynced || 0} active booking(s) & imported ${data.districtImported || 0} new District booking(s).`);
+            if (typeof loadBookings === 'function') await loadBookings();
+        } else {
+            alert(data.error || 'Only Super Admin can reconcile bookings.');
+        }
+    } catch (e) {
+        alert('Network error reconciling bookings');
+    } finally {
+        if (btn) { btn.innerHTML = orig; btn.disabled = false; }
+    }
+};
+
 window.approveWaitingBooking = async function(orderId) {
     if (!confirm(`Approve & mark Order #${orderId} as adjusted?`)) return;
     try {
