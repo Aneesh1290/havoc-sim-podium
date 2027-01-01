@@ -7157,9 +7157,11 @@ app.post('/api/bookings/cod', async (req, res) => {
         const couponVal = (applied_coupon || '').toString().trim().toUpperCase() || null;
         const cleanRemark = String(staff_remark || '').trim();
         const remarkTagVal = cleanRemark ? `[Remark: ${cleanRemark}]` : null;
+        const isFreeCouponOrder = (Number(amount) <= 0 && !!(req.body.is_free_coupon || couponVal));
+        const finalCodStatus = isFreeCouponOrder ? 'PAID' : 'PENDING';
         db.run(`INSERT INTO bookings (order_id, name, email, phone, item_name, price, booking_date, booking_time, status, instructor_id, players, player_two_name, whatsapp_consent, applied_coupon, tags) 
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [rowOrderId, customer_details.name, customer_details.email, customer_details.phone, item.item_name, itemPrice, item.date, item.time, 'PENDING', item.instructor_id || null, item.players || 1, item.player_two_name || null, whatsappConsentVal, couponVal, remarkTagVal],
+            [rowOrderId, customer_details.name, customer_details.email, customer_details.phone, item.item_name, itemPrice, item.date, item.time, finalCodStatus, item.instructor_id || null, item.players || 1, item.player_two_name || null, whatsappConsentVal, couponVal, remarkTagVal],
             function (err) {
                 if (err) {
                     console.error("DB Insert Error (COD):", err);
