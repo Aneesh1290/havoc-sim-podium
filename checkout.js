@@ -265,7 +265,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 paymentSection.style.display = 'block';
             }
             if (payBtnLabelEl) {
-                if (selectedPaymentMethod === 'cod') {
+                if (selectedPaymentMethod === 'cod' || Number(amount) <= 0) {
                     payBtnLabelEl.innerText = "BOOK & PAY AT DESK";
                 } else {
                     payBtnLabelEl.innerText = `PAY ₹${finalAmount.toFixed(2)}`;
@@ -570,7 +570,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 return;
             }
 
-            if (selectedPaymentMethod === 'cod') {
+            if (selectedPaymentMethod === 'cod' || Number(amount) <= 0) {
                 // COD Flow
                 bookingDetails.status = 'confirmed';
                 bookingDetails.paymentMethod = 'cod';
@@ -586,6 +586,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         booking_data,
                         desk_pass_token: window._deskPassToken || null,
                         applied_coupon: appliedCode,
+                        is_free_coupon: (Number(amount) <= 0 && !!appliedCode),
                         staff_remark: (document.getElementById('co-staff-remark')?.value || '').trim()
                     })
                 });
