@@ -2762,25 +2762,18 @@ app.get('/api/admin/district/logs', verifyToken, (req, res) => {
     });
 });
 
-app.post('/api/admin/bookings/reconcile', verifyToken, verifySuperAdmin, async (req, res) => {
-    try {
-        const dzRes = await syncDistrictEmails({ db, sendConfirmationEmail, getNextOrderNumber, rescanRecent: true }).catch(() => ({ imported: 0 }));
-        db.all("SELECT order_id, item_name, booking_date, booking_time FROM bookings WHERE status IN ('PAID', 'ATTENDED', 'CASH') AND booking_time IS NOT NULL AND booking_time NOT LIKE '%Waiting List%'", [], (err, rows) => {
-            if (err) return res.status(500).json({ error: err.message });
-            let locksSynced = 0;
-            (rows || []).forEach(r => {
-                db.run(
-                    "INSERT INTO simulator_slot_locks (simulator_name, booking_date, time_slot, order_id) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
-                    [r.item_name, r.booking_date, r.booking_time, r.order_id],
-                    function () {}
-                );
-                locksSynced++;
-            });
-            res.json({ success: true, locksSynced, districtImported: dzRes.imported || 0 });
+app.post('/api/admin/bookings/:orderId/reconcile', verifyToken, verifySuperAdmin, (req, res) => {
+    const cleanId = String(req.params.orderId || '').replace(/^#+/, '');
+    db.all("SELECT id, tags FROM bookings WHERE order_id = ? OR order_id LIKE ?", [cleanId, `${cleanId}_%`], (err, rows) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        if (!rows || !rows.length) return res.status(404).json({ error: 'Order not found' });
+        rows.forEach(r => {
+            let newTags = String(r.tags || '').trim();
+            if (!newTags.includes('[Reconciled]')) newTags = `${newTags} [Reconciled]`.trim();
+            db.run("UPDATE bookings SET tags = ? WHERE id = ?", [newTags, r.id], () => {});
         });
-    } catch (e) {
-        res.status(500).json({ error: e.message || 'Reconcile failed' });
-    }
+        res.json({ success: true });
+    });
 });
 
 app.post('/api/admin/bookings/:orderId/approve-waiting', verifyToken, (req, res) => {

@@ -257,12 +257,18 @@ function updateBookingSourceCounts() {
         String(b.tags || '').includes('Waiting List') ||
         (b.items || []).some(it => String(it.tags || '').includes('Waiting List'))
     ).length;
+    const recCount = window.allBookings.filter(b =>
+        String(b.tags || '').includes('[Reconciled]') ||
+        (b.items || []).some(it => String(it.tags || '').includes('[Reconciled]'))
+    ).length;
     const allBtn = document.getElementById('filterSourceAllBtn');
     const dzBtn = document.getElementById('filterSourceDistrictBtn');
     const waitBtn = document.getElementById('filterSourceWaitingBtn');
+    const recBtn = document.getElementById('filterSourceReconciledBtn');
     if (allBtn) allBtn.textContent = `All Bookings (${total})`;
     if (dzBtn) dzBtn.textContent = `District Zomato (${dzCount})`;
     if (waitBtn) waitBtn.textContent = `⏳ Waiting List (${waitCount})`;
+    if (recBtn) recBtn.textContent = `✓ Reconciled (${recCount})`;
 }
 
 function renderBookings(bookingsToRender) {
@@ -511,11 +517,13 @@ function renderBookings(bookingsToRender) {
                     const refStr = String(b.payment_ref || (b.items || []).map(it => it.payment_ref || '').find(r => r.toUpperCase().startsWith('DISTRICT ZOMATO:')) || '');
                     const dzCode = refStr.includes(':') ? refStr.split(':')[1].trim() : '';
                     const isWaiting = String(b.tags || '').includes('Waiting List') || (b.items || []).some(it => String(it.tags || '').includes('Waiting List'));
+                    const isReconciled = String(b.tags || '').includes('[Reconciled]') || (b.items || []).some(it => String(it.tags || '').includes('[Reconciled]'));
                     return `
                         <div style="margin-top: 4px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start;">
                             <span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; letter-spacing: 0.5px; background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe;">DISTRICT ZOMATO</span>
                             ${dzCode ? `<span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; font-family: monospace; background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe;">${escapeHtml(dzCode)}</span>` : ''}
                             ${isWaiting ? `<span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; background: #fef3c7; color: #b45309; border: 1px solid #fcd34d;">⏳ WAITING LIST</span>` : ''}
+                            ${isReconciled ? `<span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">✓ RECONCILED</span>` : ''}
                         </div>
                     `;
                 })()}
@@ -1162,6 +1170,11 @@ window.openOrderDetails = (baseOrderId) => {
     <div class="od-header">
         <div class="od-title-area">
             <h2 onclick="handleSecretMasterTap()" style="cursor:default;user-select:none;">Order #${cleanOrderId}</h2>
+            ${(() => {
+                const isRec = (order.items || []).some(it => String(it.tags || '').includes('[Reconciled]'));
+                if (isRec) return `<span style="padding:4px 10px;border-radius:9999px;font-size:0.75rem;font-weight:800;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;">✓ RECONCILED (CA VERIFIED)</span>`;
+                return `<button type="button" onclick="markOrderReconciled('${escapeHtml(cleanOrderId)}')" style="padding:4px 12px;border-radius:8px;border:1px solid #059669;background:#059669;color:#fff;font-size:0.78rem;font-weight:700;cursor:pointer;">✓ Mark Reconciled</button>`;
+            })()}
             <span class="od-badge ${getBadgeClass(paymentBadge)}">${paymentBadge}</span>
             <span class="od-badge ${getBadgeClass(fulfillBadge)}">${fulfillBadge}</span>
             ${appliedCouponCode ? `<span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d;">⭐ VIP BAND: ${escapeHtml(appliedCouponCode)}</span>` : (odIsDiscounted ? `<span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; background: #fef3c7; color: #451a03; border: 1px solid #fcd34d;">⭐ VIP BAND: DISCOUNTED</span>` : '')}
@@ -10675,23 +10688,20 @@ window.restoreAllNoShowsAndProceed = async function() {
     }
 };
 
-window.reconcileAllBookings = async function() {
-    const btn = document.getElementById('reconcileBookingsBtn');
-    const orig = btn ? btn.innerHTML : '✓ Reconcile';
-    if (btn) { btn.innerHTML = 'Reconciling...'; btn.disabled = true; }
+window.markOrderReconciled = async function(orderId) {
+    if (!confirm(`Mark Order #${orderId} as Reconciled (Paid & Verified by CA)?`)) return;
     try {
-        const res = await fetchAuth('/api/admin/bookings/reconcile', { method: 'POST' });
+        const res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}/reconcile`, { method: 'POST' });
         const data = await res.json();
         if (res.ok && data.success) {
-            alert(`✅ Reconciled ${data.locksSynced || 0} active booking(s) & imported ${data.districtImported || 0} new District booking(s).`);
+            alert('✅ Order marked as Reconciled.');
             if (typeof loadBookings === 'function') await loadBookings();
+            if (typeof openOrderDetails === 'function') openOrderDetails(orderId);
         } else {
-            alert(data.error || 'Only Super Admin can reconcile bookings.');
+            alert(data.error || 'Only Super Admin can reconcile orders.');
         }
     } catch (e) {
-        alert('Network error reconciling bookings');
-    } finally {
-        if (btn) { btn.innerHTML = orig; btn.disabled = false; }
+        alert('Network error reconciling order');
     }
 };
 
@@ -10734,7 +10744,8 @@ window.setBookingsSourceFilter = function(src) {
     const allBtn = document.getElementById('filterSourceAllBtn');
     const dzBtn = document.getElementById('filterSourceDistrictBtn');
     const waitBtn = document.getElementById('filterSourceWaitingBtn');
-    [allBtn, dzBtn, waitBtn].forEach(b => {
+    const recBtn = document.getElementById('filterSourceReconciledBtn');
+    [allBtn, dzBtn, waitBtn, recBtn].forEach(b => {
         if (!b) return;
         b.style.background = 'var(--input-bg)'; b.style.color = 'var(--text)'; b.style.borderColor = 'var(--border)';
     });
@@ -10742,6 +10753,8 @@ window.setBookingsSourceFilter = function(src) {
         dzBtn.style.background = '#7c3aed'; dzBtn.style.color = '#fff'; dzBtn.style.borderColor = '#7c3aed';
     } else if (src === 'waiting' && waitBtn) {
         waitBtn.style.background = '#d97706'; waitBtn.style.color = '#fff'; waitBtn.style.borderColor = '#d97706';
+    } else if (src === 'reconciled' && recBtn) {
+        recBtn.style.background = '#059669'; recBtn.style.color = '#fff'; recBtn.style.borderColor = '#059669';
     } else if (allBtn) {
         allBtn.style.background = '#e11d24'; allBtn.style.color = '#fff'; allBtn.style.borderColor = '#e11d24';
     }
@@ -10757,6 +10770,11 @@ window.setBookingsSourceFilter = function(src) {
             list = window.allBookings.filter(b =>
                 String(b.tags || '').includes('Waiting List') ||
                 (b.items || []).some(it => String(it.tags || '').includes('Waiting List'))
+            );
+        } else if (src === 'reconciled') {
+            list = window.allBookings.filter(b =>
+                String(b.tags || '').includes('[Reconciled]') ||
+                (b.items || []).some(it => String(it.tags || '').includes('[Reconciled]'))
             );
         }
         renderBookings(list);
