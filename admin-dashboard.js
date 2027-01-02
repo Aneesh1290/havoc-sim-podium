@@ -3679,13 +3679,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     return s;
                 }
 
-                // Group by date (current year+ only so last year's sheets don't clutter)
+                // Group by date: groupedAll for All Bookings (all years), grouped for individual date tabs (2027+ only)
                 const curYear = new Date().getFullYear();
+                const groupedAll = {};
                 const grouped = {};
-                sorted.filter(b => !b.created_at || new Date(b.created_at).getFullYear() >= curYear).forEach(b => {
+                sorted.forEach(b => {
                     const d = normalizeSheetDate(b.booking_date);
-                    if (!grouped[d]) grouped[d] = [];
-                    grouped[d].push(b);
+                    if (!groupedAll[d]) groupedAll[d] = [];
+                    groupedAll[d].push(b);
+                    if (!b.created_at || new Date(b.created_at).getFullYear() >= curYear) {
+                        if (!grouped[d]) grouped[d] = [];
+                        grouped[d].push(b);
+                    }
                 });
 
                 // Setup ExcelJS workbook
@@ -4026,14 +4031,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 let runningSl = 1;
-                const dateKeys = Object.keys(grouped);
-                dateKeys.forEach((dateKey, gIdx) => {
-                    const res = appendDateSectionToSheet(allSheet, dateKey, grouped[dateKey], true, runningSl);
+                Object.keys(groupedAll).forEach((dateKey) => {
+                    const res = appendDateSectionToSheet(allSheet, dateKey, groupedAll[dateKey], true, runningSl);
                     runningSl = res.nextSl;
                     allSheet.addRow([]); // Blank separator row between date sections
                 });
 
                 // 2. INDIVIDUAL DATE TABS (Previous Day, Present Day, and Future Dates)
+                const dateKeys = Object.keys(grouped);
                 const usedSheetNames = new Set(['All Bookings']);
                 dateKeys.forEach(dateKey => {
                     // Include previous day (yesterday), present day (today), and future dates
