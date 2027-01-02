@@ -2822,6 +2822,152 @@ app.get('/api/admin/district/logs', verifyToken, (req, res) => {
     });
 });
 
+app.get('/reschedule/:token', (req, res) => {
+    res.sendFile(path.join(__dirname, 'reschedule.html'));
+});
+
+app.post('/api/admin/bookings/:orderId/reschedule-link', verifyToken, async (req, res) => {
+    try {
+        const cleanId = String(req.params.orderId || '').replace(/^#+/, '');
+        const rows = await new Promise((resolve, reject) => {
+            db.all("SELECT * FROM bookings WHERE order_id = ? OR order_id LIKE ?", [cleanId, `${cleanId}_%`], (err, r) => err ? reject(err) : resolve(r || []));
+        });
+        if (!rows.length) return res.status(404).json({ error: 'Order not found' });
+
+        const first = rows[0];
+        const phone = String(req.body.phone || first.phone || '').trim();
+        const email = String(req.body.email || first.email || '').trim();
+        const crypto = require('crypto');
+        const token = crypto.randomBytes(16).toString('hex');
+        const nowIso = new Date().toISOString();
+        const expiresIso = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+
+        await new Promise((resolve, reject) => {
+            db.run(
+                "INSERT INTO reschedule_links (token, order_number, booking_id, status, expires_at, created_by, created_at) VALUES (?, ?, ?, 'pending', ?, ?, ?)",
+                [token, cleanId, first.id, expiresIso, req.user?.username || 'admin', nowIso],
+                (err) => err ? reject(err) : resolve()
+            );
+        });
+
+        const baseUrl = process.env.PUBLIC_BASE_URL || 'https://www.havocsim.in';
+        const link = `${baseUrl.replace(/\/$/, '')}/reschedule/${token}`;
+        const slotSummary = `${first.booking_date || '-'} • ${first.booking_time || '-'}`;
+
+        let whatsappSent = false;
+        let whatsappError = null;
+        const apiKey = process.env.INTERAKT_API_KEY;
+        const digits = phone.replace(/\D/g, '');
+        if (apiKey && digits.length >= 10) {
+            const tpl = process.env.INTERAKT_RESCHEDULE_TEMPLATE_NAME || 'havoc_reschedule_link';
+            const phoneNumber = digits.slice(-10);
+            const countryCode = digits.length > 10 ? `+${digits.slice(0, digits.length - 10)}` : '+91';
+            try {
+                const r = await fetch('https://api.interakt.ai/v1/public/message/', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Basic ${apiKey.trim()}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        countryCode, phoneNumber, callbackData: `resched_${cleanId}`, type: 'Template',
+                        template: { name: tpl, languageCode: 'en', bodyValues: [first.name || 'Customer', cleanId, slotSummary, link] }
+                    })
+                });
+                if (r.ok) whatsappSent = true;
+                else whatsappError = await r.text();
+            } catch (e) {
+                whatsappError = e.message;
+            }
+        }
+
+        let emailSent = false;
+        if (email && email.includes('@')) {
+            try {
+                const mailer = require('./mailer');
+                if (mailer.transporter) {
+                    await mailer.transporter.sendMail({
+                        from: `"Havoc Sim Podium" <${process.env.SMTP_USER}>`,
+                        to: email,
+                        subject: `Reschedule Your Havoc Sim Podium Booking (#${cleanId})`,
+                        html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;"><h2 style="color:#e11d24;margin-top:0;">Reschedule Your Booking</h2><p>Hi ${first.name || 'Customer'},</p><p>Use the link below to pick a new date &amp; time slot for Order <strong>#${cleanId}</strong> (currently <strong>${slotSummary}</strong>):</p><p style="margin:24px 0;"><a href="${link}" style="background:#e11d24;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700;">Choose New Slot &rarr;</a></p><p style="font-size:12px;color:#64748b;">This link expires in 48 hours.</p></div>`
+                    });
+                    emailSent = true;
+                }
+            } catch (e) {}
+        }
+
+        res.json({ success: true, token, link, expires_at: expiresIso, whatsappSent, whatsappError, emailSent });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'Failed to create reschedule link' });
+    }
+});
+
+app.get('/api/reschedule/:token', (req, res) => {
+    const token = String(req.params.token || '').trim();
+    db.get("SELECT * FROM reschedule_links WHERE token = ?", [token], (err, linkRow) => {
+        if (err || !linkRow) return res.status(404).json({ error: 'Invalid reschedule link.' });
+        if (linkRow.status === 'used') return res.status(400).json({ error: 'This reschedule link has already been used.', status: 'used' });
+        if (new Date(linkRow.expires_at).getTime() < Date.now()) return res.status(400).json({ error: 'This reschedule link has expired.', status: 'expired' });
+
+        db.all("SELECT id, order_id, name, item_name, booking_date, booking_time, status, players FROM bookings WHERE order_id = ? OR order_id LIKE ?", [linkRow.order_number, `${linkRow.order_number}_%`], (bErr, rows) => {
+            if (bErr || !rows || !rows.length) return res.status(404).json({ error: 'Booking not found.' });
+            res.json({
+                valid: true,
+                order_number: linkRow.order_number,
+                customer_name: rows[0].name || 'Customer',
+                booking_date: rows[0].booking_date,
+                booking_time: rows[0].booking_time,
+                items: rows.map(r => ({ id: r.id, order_id: r.order_id, item_name: r.item_name, booking_date: r.booking_date, booking_time: r.booking_time, players: r.players || 1 }))
+            });
+        });
+    });
+});
+
+app.post('/api/reschedule/:token/confirm', async (req, res) => {
+    try {
+        const token = String(req.params.token || '').trim();
+        const newDate = String(req.body.booking_date || '').trim();
+        const newTime = String(req.body.booking_time || '').trim();
+        if (!newDate || !newTime) return res.status(400).json({ error: 'Please select a date and time slot.' });
+
+        const linkRow = await new Promise((resolve, reject) => {
+            db.get("SELECT * FROM reschedule_links WHERE token = ?", [token], (err, r) => err ? reject(err) : resolve(r));
+        });
+        if (!linkRow) return res.status(404).json({ error: 'Invalid reschedule link.' });
+        if (linkRow.status === 'used') return res.status(400).json({ error: 'This reschedule link has already been used.' });
+        if (new Date(linkRow.expires_at).getTime() < Date.now()) return res.status(400).json({ error: 'This reschedule link has expired.' });
+
+        const rows = await new Promise((resolve, reject) => {
+            db.all("SELECT * FROM bookings WHERE order_id = ? OR order_id LIKE ?", [linkRow.order_number, `${linkRow.order_number}_%`], (err, r) => err ? reject(err) : resolve(r || []));
+        });
+        if (!rows.length) return res.status(404).json({ error: 'Booking not found.' });
+
+        // Check availability for each item
+        for (const r of rows) {
+            const conflict = await new Promise((resolve) => {
+                db.get("SELECT id FROM bookings WHERE item_name = ? AND booking_date = ? AND booking_time = ? AND status IN ('PAID', 'ATTENDED', 'CASH', 'PENDING') AND id != ?", [r.item_name, newDate, newTime, r.id], (e, row) => resolve(row));
+            });
+            if (conflict) return res.status(409).json({ error: `${r.item_name} is already booked at ${newTime} on ${newDate}.` });
+        }
+
+        // Release old locks, update bookings, insert new locks
+        for (const r of rows) {
+            await new Promise(resolve => db.run("DELETE FROM simulator_slot_locks WHERE order_id = ?", [r.order_id], () => resolve()));
+            await new Promise(resolve => db.run("UPDATE bookings SET booking_date = ?, booking_time = ?, reschedule_count = COALESCE(reschedule_count, 0) + 1 WHERE id = ?", [newDate, newTime, r.id], () => resolve()));
+            await new Promise(resolve => db.run("INSERT INTO simulator_slot_locks (simulator_name, booking_date, time_slot, order_id) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", [r.item_name, newDate, newTime, r.order_id], () => resolve()));
+        }
+
+        await new Promise(resolve => db.run("UPDATE reschedule_links SET status = 'used', used_at = ? WHERE token = ?", [new Date().toISOString(), token], () => resolve()));
+
+        if (rows[0].email) {
+            const updatedRows = rows.map(r => ({ ...r, booking_date: newDate, booking_time: newTime }));
+            sendConfirmationEmail(updatedRows).catch(() => {});
+        }
+
+        res.json({ success: true, order_number: linkRow.order_number, booking_date: newDate, booking_time: newTime });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'Failed to reschedule booking' });
+    }
+});
+
 app.post('/api/admin/bookings/:orderId/reconcile', verifyToken, verifySuperAdmin, (req, res) => {
     const cleanId = String(req.params.orderId || '').replace(/^#+/, '');
     db.all("SELECT id, tags FROM bookings WHERE order_id = ? OR order_id LIKE ?", [cleanId, `${cleanId}_%`], (err, rows) => {
@@ -10179,6 +10325,16 @@ app.listen(PORT, () => {
     db.run("ALTER TABLE desk_booking_tokens ADD COLUMN staff_remark TEXT", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN tags TEXT", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN admin_reminded INTEGER DEFAULT 0", () => { });
+    db.run(`CREATE TABLE IF NOT EXISTS reschedule_links (
+        token TEXT PRIMARY KEY,
+        order_number TEXT NOT NULL,
+        booking_id INTEGER,
+        status TEXT DEFAULT 'pending',
+        expires_at TEXT NOT NULL,
+        created_by TEXT,
+        created_at TEXT,
+        used_at TEXT
+    )`, () => { });
     db.run("ALTER TABLE bookings ADD COLUMN pilot_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN instructor_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE payment_links ADD COLUMN refund_id TEXT", () => { });

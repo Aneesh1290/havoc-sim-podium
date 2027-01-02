@@ -983,10 +983,14 @@ window.openOrderDetails = (baseOrderId) => {
                                 Catalog: ₹${displayBaseCost} (Promo applied)
                             </span>
                         ` : ''}
-                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                            <button type="button" onclick="openEditBookingModal(${item.id})" title="Edit Simulator, Date, or Time Slot" style="background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.35); color: #60a5fa; font-size: 0.72rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-                                <span>📅</span> Edit / Reschedule
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap; position: relative;">
+                            <button type="button" onclick="const m=this.nextElementSibling; m.style.display = m.style.display==='block'?'none':'block';" title="Reschedule options" style="background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.35); color: #60a5fa; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                                <span>📅</span> Reschedule ▾
                             </button>
+                            <div style="display:none;position:absolute;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 10px 25px rgba(15,23,42,0.15);z-index:50;min-width:175px;overflow:hidden;">
+                                <button type="button" onclick="this.parentElement.style.display='none'; openEditBookingModal(${item.id})" style="display:block;width:100%;text-align:left;padding:8px 12px;border:none;background:#fff;color:#0f172a;font-size:0.8rem;font-weight:600;cursor:pointer;border-bottom:1px solid #f1f5f9;">✏️ Reschedule Now</button>
+                                <button type="button" onclick="this.parentElement.style.display='none'; openRescheduleLinkModal('${escapeHtml(item.order_id)}')" style="display:block;width:100%;text-align:left;padding:8px 12px;border:none;background:#fff;color:#e11d24;font-size:0.8rem;font-weight:600;cursor:pointer;">🔗 Send Reschedule Link</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -10384,40 +10388,6 @@ window.sendTestPilotNotif = async function() {
             })
         });
         const data = await res.json();
-        if (res.ok) alert(data.message || 'Test pilot alert sent!');
-        else alert(data.error || 'Failed to send test pilot alert.');
-    } catch (e) {
-        alert('Network error sending test pilot alert.');
-    } finally {
-        if (btn) { btn.disabled = false; btn.textContent = orig; }
-    }
-};
-
-document.addEventListener('DOMContentLoaded', loadPilotNotifSettings);
-
-async function loadInstReminderSettings() {
-    try {
-        const res = await fetchAuth('/api/admin/instructor-reminder-settings');
-        if (!res.ok) return;
-        const data = await res.json();
-        const en = document.getElementById('instReminderEnabled');
-        const min = document.getElementById('instReminderMinutes');
-        const tpl = document.getElementById('instReminderTemplate');
-        if (en) en.checked = !!data.enabled;
-        if (min && data.minutes) min.value = String(data.minutes);
-        if (tpl && data.template) tpl.value = data.template;
-    } catch (e) {}
-}
-
-window.saveInstReminderSettings = async function() {
-    const btn = document.getElementById('saveInstReminderBtn');
-    const orig = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
-    try {
-        const res = await fetchAuth('/api/admin/instructor-reminder-settings', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
                 enabled: !!document.getElementById('instReminderEnabled')?.checked,
                 minutes: document.getElementById('instReminderMinutes')?.value || 30,
                 template: document.getElementById('instReminderTemplate')?.value || 'havoc_instructor_reminder'
@@ -10685,6 +10655,82 @@ window.restoreAllNoShowsAndProceed = async function() {
     } catch (e) {
         alert('Error restoring No-Show sessions.');
         if (btn) { btn.disabled = false; btn.textContent = '✓ Allow All Check-In'; }
+    }
+};
+
+window.openRescheduleLinkModal = function(orderId) {
+    const cleanId = String(orderId || '').replace(/^#+/, '').replace(/_\d+$/, '');
+    const order = (window.allBookings || []).find(b => String(b.order_id || '').replace(/^#+/, '') === cleanId || (b.items || []).some(it => String(it.order_id || '').replace(/^#+/, '').startsWith(cleanId)));
+    const defaultPhone = order?.phone || order?.customer_phone || '';
+    const defaultEmail = order?.email || order?.customer_email || '';
+
+    let modal = document.getElementById('rescheduleLinkModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'rescheduleLinkModal';
+        modal.className = 'modal-overlay';
+        modal.style.zIndex = '10005';
+        document.body.appendChild(modal);
+    }
+    modal.style.display = 'flex';
+    modal.innerHTML = `
+        <div class="modal-box" style="max-width:460px;width:92%;background:#fff;color:#0f172a;border-radius:16px;padding:1.5rem;box-shadow:0 25px 60px rgba(15,23,42,0.25);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                <h3 style="margin:0;font-size:1.15rem;font-weight:800;">🔗 Send Reschedule Link</h3>
+                <button type="button" onclick="document.getElementById('rescheduleLinkModal').style.display='none'" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:#64748b;">&times;</button>
+            </div>
+            <p style="font-size:0.82rem;color:#64748b;margin:0 0 1rem 0;">Order <strong>#${escapeHtml(cleanId)}</strong> • Valid for 48 hours. Confirm or edit recipient details below:</p>
+            <div style="margin-bottom:0.85rem;">
+                <label style="display:block;font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:4px;">WhatsApp Number</label>
+                <input type="text" id="rlPhoneInput" value="${escapeHtml(defaultPhone)}" placeholder="+91 9876543210" style="width:100%;padding:0.65rem 0.85rem;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+            </div>
+            <div style="margin-bottom:1rem;">
+                <label style="display:block;font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:4px;">Email Address (Optional)</label>
+                <input type="email" id="rlEmailInput" value="${escapeHtml(defaultEmail)}" placeholder="customer@email.com" style="width:100%;padding:0.65rem 0.85rem;border:1px solid #cbd5e1;border-radius:8px;font-size:0.9rem;">
+            </div>
+            <div id="rlResultBox" style="display:none;margin-bottom:1rem;padding:0.85rem;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;"></div>
+            <div id="rlActionsRow" style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" onclick="document.getElementById('rescheduleLinkModal').style.display='none'" style="padding:0.6rem 1rem;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:600;cursor:pointer;">Cancel</button>
+                <button type="button" id="rlGenerateBtn" onclick="submitGenerateRescheduleLink('${escapeHtml(cleanId)}')" style="padding:0.6rem 1.2rem;border-radius:8px;border:none;background:#e11d24;color:#fff;font-weight:700;cursor:pointer;">Generate &amp; Send</button>
+            </div>
+        </div>
+    `;
+};
+
+window.submitGenerateRescheduleLink = async function(orderId) {
+    const btn = document.getElementById('rlGenerateBtn');
+    const phone = (document.getElementById('rlPhoneInput')?.value || '').trim();
+    const email = (document.getElementById('rlEmailInput')?.value || '').trim();
+    const box = document.getElementById('rlResultBox');
+    if (btn) { btn.textContent = 'Sending...'; btn.disabled = true; }
+    try {
+        const res = await fetchAuth(`/api/admin/bookings/${encodeURIComponent(orderId)}/reschedule-link`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone, email })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed');
+        const waText = encodeURIComponent(`Hi! Use this link to reschedule your Havoc Sim Podium booking (#${orderId}): ${data.link}`);
+        const waDigits = phone.replace(/\D/g, '');
+        const waUrl = `https://wa.me/${waDigits.length === 10 ? '91' + waDigits : waDigits}?text=${waText}`;
+        if (box) {
+            box.style.display = 'block';
+            box.innerHTML = `
+                <div style="font-size:0.8rem;font-weight:700;color:#059669;margin-bottom:6px;">
+                    ✓ Link Generated ${data.whatsappSent ? '• WhatsApp Sent' : ''}${data.emailSent ? ' • Email Sent' : ''}
+                </div>
+                <div style="font-family:monospace;font-size:0.75rem;word-break:break-all;background:#fff;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;margin-bottom:8px;">${escapeHtml(data.link)}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" onclick="navigator.clipboard.writeText('${escapeHtml(data.link)}'); alert('Link copied!');" style="padding:0.45rem 0.85rem;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:0.78rem;font-weight:700;cursor:pointer;">📋 Copy Link</button>
+                    <a href="${waUrl}" target="_blank" style="padding:0.45rem 0.85rem;border-radius:6px;background:#25D366;color:#000;font-size:0.78rem;font-weight:700;text-decoration:none;">📲 Send on WhatsApp</a>
+                </div>
+            `;
+        }
+        if (btn) btn.style.display = 'none';
+    } catch (e) {
+        alert(e.message || 'Failed to generate reschedule link');
+        if (btn) { btn.textContent = 'Generate & Send'; btn.disabled = false; }
     }
 };
 
