@@ -2755,6 +2755,66 @@ app.patch('/api/admin/instructors/:id/pilot-bookings', verifyToken, verifySuperA
     });
 });
 
+async function runAdminPriorAlertPoller() {
+    db.all("SELECT key, value FROM settings WHERE key IN ('admin_alert_prior_enabled', 'admin_alert_lead_minutes', 'admin_alert_template', 'admin_alert_phones', 'pilot_notif_phones')", [], (sErr, sRows) => {
+        if (sErr || !sRows) return;
+        const map = {};
+        sRows.forEach(r => { map[r.key] = r.value; });
+        if (map.admin_alert_prior_enabled === '0') return;
+        const leadMins = parseInt(map.admin_alert_lead_minutes, 10) || 30;
+        const tpl = map.admin_alert_template || 'havoc_admin_booking_reminder';
+        const apiKey = process.env.INTERAKT_API_KEY;
+        if (!apiKey) return;
+        let phones = [];
+        try { phones = JSON.parse(map.admin_alert_phones || map.pilot_notif_phones || '[]'); } catch (e) {}
+        if (!Array.isArray(phones) || !phones.length) return;
+
+        db.all("SELECT * FROM bookings WHERE status IN ('PAID', 'CASH') AND (admin_reminded IS NULL OR admin_reminded = 0)", [], async (bErr, rows) => {
+            if (bErr || !rows || !rows.length) return;
+            const nowMs = Date.now();
+            const nowIst = new Date(nowMs + 5.5 * 60 * 60 * 1000);
+            const byOrder = {};
+            rows.forEach(b => {
+                const cleanDate = String(b.booking_date || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+                const m = String(b.booking_time || '').match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+                if (!m) return;
+                let h = parseInt(m[1], 10);
+                const min = parseInt(m[2] || '0', 10);
+                const mer = m[3].toLowerCase();
+                if (mer === 'pm' && h < 12) h += 12;
+                if (mer === 'am' && h === 12) h = 0;
+                const d = new Date(`${cleanDate} ${nowIst.getUTCFullYear()}`);
+                if (isNaN(d.getTime())) return;
+                const slotIstMs = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), h, min, 0) - 5.5 * 60 * 60 * 1000;
+                const diffMins = (slotIstMs - nowMs) / (1000 * 60);
+                if (diffMins > 0 && diffMins <= leadMins) {
+                    const parts = String(b.order_id || '').split('_');
+                    const base = (parts.length >= 4 && /^\d+$/.test(parts[parts.length - 1])) ? parts.slice(0, -1).join('_') : String(b.order_id || '');
+                    if (!byOrder[base]) byOrder[base] = b;
+                }
+            });
+            for (const [baseId, first] of Object.entries(byOrder)) {
+                for (const p of phones) {
+                    const digits = String(p || '').replace(/\D/g, '');
+                    if (digits.length < 10) continue;
+                    const phoneNumber = digits.slice(-10);
+                    const countryCode = digits.length > 10 ? `+${digits.slice(0, digits.length - 10)}` : '+91';
+                    await fetch('https://api.interakt.ai/v1/public/message/', {
+                        method: 'POST',
+                        headers: { 'Authorization': `Basic ${apiKey.trim()}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            countryCode, phoneNumber, callbackData: `admin_prior_${baseId}`, type: 'Template',
+                            template: { name: tpl, languageCode: 'en', bodyValues: [first.name || 'Customer', `#${baseId}`, first.item_name || 'Simulator', first.booking_date || '-', first.booking_time || '-'] }
+                        })
+                    }).catch(() => {});
+                }
+                db.run("UPDATE bookings SET admin_reminded = 1 WHERE order_id = ? OR order_id LIKE ?", [baseId, `${baseId}_%`], () => {});
+            }
+        });
+    });
+}
+setInterval(runAdminPriorAlertPoller, 60 * 1000);
+
 app.get('/api/admin/district/logs', verifyToken, (req, res) => {
     db.all("SELECT * FROM district_email_sync_log ORDER BY id DESC LIMIT 20", [], (err, rows) => {
         if (err) return res.status(500).json({ error: err.message });
@@ -10118,6 +10178,7 @@ app.listen(PORT, () => {
     db.run("ALTER TABLE instructors ADD COLUMN can_view_pilot_bookings INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE desk_booking_tokens ADD COLUMN staff_remark TEXT", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN tags TEXT", () => { });
+    db.run("ALTER TABLE bookings ADD COLUMN admin_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN pilot_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE bookings ADD COLUMN instructor_reminded INTEGER DEFAULT 0", () => { });
     db.run("ALTER TABLE payment_links ADD COLUMN refund_id TEXT", () => { });
