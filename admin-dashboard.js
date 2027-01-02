@@ -10388,6 +10388,19 @@ window.sendTestPilotNotif = async function() {
             })
         });
         const data = await res.json();
+        if (res.ok && data.success) alert('Test pilot alert sent!');
+        else alert(data.error || 'Failed to send test pilot alert');
+    } catch (e) {
+        alert('Network error');
+    }
+};
+
+window.saveInstructorReminderSettings = async function() {
+    try {
+        const res = await fetchAuth('/api/admin/instructor-reminder-settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
                 enabled: !!document.getElementById('instReminderEnabled')?.checked,
                 minutes: document.getElementById('instReminderMinutes')?.value || 30,
                 template: document.getElementById('instReminderTemplate')?.value || 'havoc_instructor_reminder'
