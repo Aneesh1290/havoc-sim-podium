@@ -3679,9 +3679,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     return s;
                 }
 
-                // Group by date
+                // Group by date (current year+ only so last year's sheets don't clutter)
+                const curYear = new Date().getFullYear();
                 const grouped = {};
-                sorted.forEach(b => {
+                sorted.filter(b => !b.created_at || new Date(b.created_at).getFullYear() >= curYear).forEach(b => {
                     const d = normalizeSheetDate(b.booking_date);
                     if (!grouped[d]) grouped[d] = [];
                     grouped[d].push(b);
@@ -10364,30 +10365,6 @@ window.savePilotNotifSettings = async function() {
             })
         });
         if (res.ok) alert('Pilot notification settings saved!');
-        else alert('Failed to save pilot notification settings.');
-    } catch (e) {
-        alert('Network error saving pilot notification settings.');
-    } finally {
-        if (btn) { btn.disabled = false; btn.textContent = orig; }
-    }
-};
-
-window.sendTestPilotNotif = async function() {
-    const phone = document.getElementById('pilotNotifTestPhone')?.value.trim();
-    if (!phone) return alert('Please enter a phone number.');
-    const btn = document.getElementById('pilotNotifTestBtn');
-    const orig = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
-    try {
-        const res = await fetchAuth('/api/admin/pilot-notification-test', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                phone,
-                template: document.getElementById('pilotNotifTemplate')?.value || 'havoc_pilot_booking_alert'
-            })
-        });
-        const data = await res.json();
         if (res.ok && data.success) alert('Test pilot alert sent!');
         else alert(data.error || 'Failed to send test pilot alert');
     } catch (e) {
